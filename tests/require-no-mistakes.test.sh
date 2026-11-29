@@ -16,9 +16,10 @@ git init -q --bare "$tmp/remote.git"
 git init -q "$tmp/app"
 cd "$tmp/app" || exit 1
 git remote add origin https://github.com/acme/app
-echo antigo > antigo.test.sh && git add -A && git commit -q -m base && git push -q origin main
+echo antigo > antigo.test.sh && echo removido > removido.test.sh && git add -A && git commit -q -m base && git push -q origin main
 git checkout -q -b feat
 mkdir -p e2e && echo codigo > app.txt && echo teste > e2e/feat.test.sh
+git rm -q removido.test.sh
 git add -A && git commit -q -m feat
 sha=$(git rev-parse HEAD)
 verdicts="$(git rev-parse --path-format=absolute --git-common-dir)/no-mistakes"
@@ -66,6 +67,8 @@ verdict "$sha" aprovado '{"resultado":"passou","testes":["app.txt","e2e/feat.tes
 expect "todos os testes listados mudaram no branch permite" allow "$tmp/app" feat
 verdict "$sha" aprovado '{"resultado":"passou","testes":["e2e/feat.test.sh","antigo.test.sh"]}'
 expect "um teste listado que não mudou no branch nega" deny "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"passou","testes":["removido.test.sh"]}'
+expect "teste listado apagado no branch nega" deny "$tmp/app" feat
 verdict "$sha" aprovado '{"resultado":"falhou","testes":["e2e/feat.test.sh"]}'
 expect "e2e falhou nega" deny "$tmp/app" feat
 verdict "$sha" aprovado '{"resultado":"nao-aplicavel"}'
