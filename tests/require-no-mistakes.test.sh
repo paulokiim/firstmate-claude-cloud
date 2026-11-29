@@ -16,8 +16,10 @@ git init -q --bare "$tmp/remote.git"
 git init -q "$tmp/app"
 cd "$tmp/app" || exit 1
 git remote add origin https://github.com/acme/app
-git commit -q --allow-empty -m base && git push -q origin main
-git checkout -q -b feat && git commit -q --allow-empty -m feat
+echo antigo > antigo.test.sh && git add -A && git commit -q -m base && git push -q origin main
+git checkout -q -b feat
+mkdir -p e2e && echo codigo > app.txt && echo teste > e2e/feat.test.sh
+git add -A && git commit -q -m feat
 sha=$(git rev-parse HEAD)
 verdicts="$(git rev-parse --path-format=absolute --git-common-dir)/no-mistakes"
 
@@ -32,7 +34,13 @@ expect() { # expect <nome> <esperado> <cwd> <head>
   local got; got=$(decide "$3" "$4")
   if [ "$got" = "$2" ]; then echo "ok   $1"; else echo "FALHA $1: esperado $2, veio $got"; fail=1; fi
 }
-verdict() { mkdir -p "$verdicts"; printf '{"sha":"%s","status":"%s"}' "$1" "$2" > "$verdicts/$1.json"; }
+# verdict <sha> <status> [etapa e2e em JSON]; o padrão aponta o teste e2e do branch.
+verdict() {
+  mkdir -p "$verdicts"
+  jq -n --arg sha "$1" --arg st "$2" --argjson e2e "${3:-$e2e_ok}" \
+    '{sha: $sha, base: "origin/main", status: $st, etapas: {e2e: $e2e}}' > "$verdicts/$1.json"
+}
+e2e_ok='{"resultado":"passou","tipo":["funcao"],"testes":["e2e/feat.test.sh"]}'
 
 expect "sem push nega" deny "$tmp/app" feat
 git push -q origin feat
@@ -46,6 +54,26 @@ expect "head de fork nega" deny "$tmp/app" outrofork:feat
 expect "sessão no diretório pai permite" allow "$tmp" feat
 verdict "$sha" dispensado
 expect "dispensado permite" allow "$tmp/app" feat
+
+# Teste e2e atrelado à mudança.
+printf '{"sha":"%s","status":"aprovado"}' "$sha" > "$verdicts/$sha.json"
+expect "aprovado sem etapa e2e nega" deny "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"passou","testes":[]}'
+expect "e2e sem testes listados nega" deny "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"passou","testes":["e2e/velho.test.sh"]}'
+expect "e2e que não está no commit nega" deny "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"passou","testes":["app.txt","e2e/feat.test.sh"]}'
+expect "todos os testes listados mudaram no branch permite" allow "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"passou","testes":["e2e/feat.test.sh","antigo.test.sh"]}'
+expect "um teste listado que não mudou no branch nega" deny "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"falhou","testes":["e2e/feat.test.sh"]}'
+expect "e2e falhou nega" deny "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"nao-aplicavel"}'
+expect "e2e não aplicável sem motivo nega" deny "$tmp/app" feat
+verdict "$sha" aprovado '{"resultado":"nao-aplicavel","detalhe":"só documentação"}'
+expect "e2e não aplicável com motivo permite" allow "$tmp/app" feat
+jq -n --arg sha "$sha" '{sha: $sha, base: "origin/nada", status: "aprovado", etapas: {e2e: {resultado: "passou", testes: ["e2e/feat.test.sh"]}}}' > "$verdicts/$sha.json"
+expect "base inexistente nega" deny "$tmp/app" feat
 printf '{"sha":"outro","status":"aprovado"}' > "$verdicts/$sha.json"
 expect "veredito de outro sha nega" deny "$tmp/app" feat
 verdict "$sha" aprovado

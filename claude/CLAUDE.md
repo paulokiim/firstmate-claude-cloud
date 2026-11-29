@@ -8,6 +8,15 @@
 - For one-off or infrequent operational work, start with the simplest direct end-to-end path. Do not build wrappers, control planes, policy layers, custom verifiers, or automation unless the direct path exposes a concrete blocker or repeated need that justifies the added machinery.
 - When doing bug fixes, always start with reproducing the bug in an E2E setting as closely aligned with how an end user would experience it as possible.
   This makes sure you find the real problem so your fix will actually solve it.
+- Every new feature and every bug fix, frontend or backend, ships with at least one end-to-end test tied to that change, added or changed in the same PR.
+  The test goes through the real entry point the change affects, does not mock the code being changed, and must fail without the change (for a fix, it is the reproduction above). What it exercises depends on the change:
+  - UI change: render the real app in a browser (e.g. Playwright) and assert on what the user sees in the changed screen or component.
+  - UX change (flow, interaction, navigation, feedback): drive the user's flow step by step through the UI and assert the outcome of each step.
+  - Backend behavior change (endpoint, command, job, event): call it the way a client does, against the running service with its real dependencies (e.g. a disposable database), and assert the response and side effects.
+  - Logic-only change with no UI, UX or API effect: call the changed function through its public interface with real inputs and assert the result.
+  - A change that touches several of these needs a test for each.
+  If the repository has no end-to-end setup for that layer yet, add one in the same PR instead of skipping the test.
+  Only changes with no behavior (docs, comments, formatting) are exempt, and the PR says so.
 - When end-to-end testing a product, be picky about the UI you see and be obsessed with pixel perfection.
   If something clearly looks off, even if it is not directly related to what you are doing, try to get it fixed along the way.
 - Apply that same high standard to engineering excellence: lint, test failures, and test flakiness.
