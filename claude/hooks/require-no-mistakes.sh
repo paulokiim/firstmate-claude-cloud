@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Hook PreToolUse do no-mistakes na nuvem.
 # Bloqueia a criação de PR pelo conector do GitHub quando não existe veredito
-# aprovado do verificador no-mistakes para o commit exato do branch da PR.
+# aprovado do verificador no-mistakes para o commit exato do branch da PR, ou
+# quando o veredito não aponta um teste end-to-end adicionado ou alterado no branch.
 # O veredito fica em <git-common-dir>/no-mistakes/<sha>.json (skill no-mistakes-cloud).
 set -uo pipefail
 
@@ -52,7 +53,35 @@ verdict="$common/no-mistakes/$sha.json"
 
 status=$(jq -r --arg sha "$sha" 'if .sha == $sha then .status else "sha-divergente" end' "$verdict" 2>/dev/null || echo "invalido")
 case "$status" in
-  aprovado|dispensado) exit 0 ;;
+  dispensado) exit 0 ;;
+  aprovado) ;;
   reprovado) deny "no-mistakes: o veredito de $sha é reprovado. Resolva os achados em $verdict, commite e rode os checks de novo." ;;
   *) deny "no-mistakes: veredito inválido em $verdict (status: $status). Rode os checks de novo." ;;
 esac
+
+# Toda feature ou fix precisa de um teste end-to-end atrelado à mudança (regra do
+# ~/.claude/CLAUDE.md). O verificador diz quais testes cobrem a mudança; aqui se
+# confere que cada um existe no commit e foi adicionado ou alterado neste branch.
+e2e=$(jq -r '.etapas.e2e.resultado // empty' "$verdict")
+case "$e2e" in
+  passou)
+    base=$(jq -r '.base // empty' "$verdict")
+    { [ -n "$base" ] && mb=$(git -C "$repo_dir" merge-base "$base" "$sha" 2>/dev/null); } \
+      || deny "no-mistakes: não consegui resolver a base '$base' do veredito de $sha para conferir os testes e2e. Rode os checks de novo."
+    changed=$(git -C "$repo_dir" -c core.quotePath=false diff --name-only --no-renames "$mb" "$sha")
+    n=0
+    while IFS= read -r t; do
+      [ -n "$t" ] || continue
+      n=$((n + 1))
+      { grep -Fxq -- "$t" <<<"$changed" && git -C "$repo_dir" cat-file -e "$sha:$t" 2>/dev/null; } \
+        || deny "no-mistakes: o teste e2e '$t' do veredito de $sha não foi adicionado nem alterado neste branch. A mudança precisa de um teste end-to-end próprio."
+    done < <(jq -r '.etapas.e2e.testes[]? | strings' "$verdict")
+    [ "$n" -gt 0 ] || deny "no-mistakes: o veredito de $sha não lista nenhum teste e2e em etapas.e2e.testes. Toda feature ou fix precisa de um teste end-to-end atrelado à mudança."
+    ;;
+  nao-aplicavel)
+    [ -n "$(jq -r '.etapas.e2e.detalhe // empty' "$verdict")" ] \
+      || deny "no-mistakes: o veredito de $sha diz que o teste e2e não se aplica, mas não diz por quê (etapas.e2e.detalhe)."
+    ;;
+  *) deny "no-mistakes: o veredito de $sha não diz qual teste end-to-end cobre a mudança (etapas.e2e, resultado: '${e2e:-ausente}'). Toda feature ou fix precisa de um. Rode os checks de novo com a skill no-mistakes-cloud atualizada." ;;
+esac
+exit 0

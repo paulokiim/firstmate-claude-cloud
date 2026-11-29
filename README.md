@@ -4,9 +4,22 @@ Setup de usuário do Claude Code para os ambientes de nuvem (claude.ai/code). To
 
 - `~/.claude/CLAUDE.md`: as regras globais de engenharia, válidas em qualquer projeto ([claude/CLAUDE.md](claude/CLAUDE.md)).
 - `~/.claude/agents/`: os subagentes do roteamento de modelos ([claude/agents/](claude/agents/)). Só os arquivos com estes nomes são instalados; outros agentes seus ficam como estão.
-- `~/.claude/hooks/require-no-mistakes.sh`: hook `PreToolUse` que recusa `mcp__github__create_pull_request` sem veredito aprovado do verificador no-mistakes para o commit exato da branch ([claude/hooks/require-no-mistakes.sh](claude/hooks/require-no-mistakes.sh)). O veredito é gravado pela skill `no-mistakes-cloud` da conta.
+- `~/.claude/hooks/require-no-mistakes.sh`: hook `PreToolUse` que recusa `mcp__github__create_pull_request` sem veredito aprovado do verificador no-mistakes para o commit exato da branch ([claude/hooks/require-no-mistakes.sh](claude/hooks/require-no-mistakes.sh)). O veredito é gravado pela skill `no-mistakes-cloud` da conta. Um veredito aprovado também precisa da etapa `e2e`: ou lista os testes end-to-end que cobrem a mudança (`etapas.e2e.testes`), e cada um precisa existir no commit e ter sido adicionado ou alterado no branch, ou diz `nao-aplicavel` com o motivo (só documentação, comentário ou formatação).
 
 As regras de orquestração ficam nas instruções de cada projeto. A versão oficial das regras do coordenador está em [firstmate/coordenador.md](firstmate/coordenador.md): cole o arquivo inteiro nas instruções de cada projeto, depois da parte específica do projeto, e recole quando ele mudar.
+
+## Teste end-to-end obrigatório
+
+Toda feature nova e todo fix, no frontend e no backend, vem com pelo menos um teste end-to-end atrelado à mudança, na mesma PR. A regra completa está no [claude/CLAUDE.md](claude/CLAUDE.md); em resumo, o teste passa pela entrada real que a mudança afeta e falha sem ela:
+
+| Mudança | O que o teste exercita |
+| --- | --- |
+| UI | o app real no navegador, conferindo o que o usuário vê na tela ou componente alterado |
+| UX (fluxo, interação, navegação) | o fluxo do usuário passo a passo pela UI, conferindo cada resultado |
+| Comportamento do backend (endpoint, comando, job) | a chamada como um cliente faz, contra o serviço rodando com dependências reais |
+| Só lógica, sem efeito em UI, UX ou API | a chamada da função pela interface pública, com entradas reais |
+
+A regra é aplicada em três pontos: o `CLAUDE.md` global e os agentes `implementer` e `architect` orientam quem escreve; o verificador da skill `no-mistakes-cloud` reprova a mudança sem o teste certo; e o hook recusa a PR quando o veredito não aponta um teste e2e do branch.
 
 ## Roteamento de modelos
 
