@@ -11,8 +11,8 @@ if [[ "$cmd" =~ ^git\ push\ (-u\ |--set-upstream\ )?origin\ (claude/[A-Za-z0-9][
   flag="${BASH_REMATCH[1]}"
   branch="${BASH_REMATCH[2]}"
   case "$branch" in */main|*/master|*..*|*//*|*/|*.lock) exit 0 ;; esac
-  # Reescreve com refspec explícito: ignora remote.origin.push e tags de mesmo nome.
-  safe="git push ${flag}origin refs/heads/$branch:refs/heads/$branch"
+  # Reescreve com refspec explícito: ignora remote.origin.push, push.followTags e tags de mesmo nome.
+  safe="git push --no-follow-tags ${flag}origin refs/heads/$branch:refs/heads/$branch"
   jq -n --arg c "$safe" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"allow",permissionDecisionReason:"push de branch de trabalho pré-autorizado (firstmate-claude-cloud)",updatedInput:{command:$c}}}'
 fi
 exit 0

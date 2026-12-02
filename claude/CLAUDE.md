@@ -21,7 +21,7 @@
   If something clearly looks off, even if it is not directly related to what you are doing, try to get it fixed along the way.
 - Apply that same high standard to engineering excellence: lint, test failures, and test flakiness.
   If you see one, even if it is not caused by what you are working on right now, still get it fixed.
-- Git on work branches is pre-authorized, permanently: `git add`, `git commit` and `git push` of the branch you are working on (create it if needed), as often as useful, without asking.
+- Git on work branches is pre-authorized, permanently: `git add`, `git commit` and `git push` of the branch you are working on, named `claude/<something>` (create it if needed), as often as useful, without asking.
   The only gate before opening a pull request is a green no-mistakes verdict for the exact commit. Any change after a verdict (fixing findings, review feedback, CI fixes) means running no-mistakes again on the new commit, however many rounds it takes: never stop to consult the user because of the number of rounds, only for findings that need their decision. Merging, deploys, force-pushes, pushing to main or to someone else's branch, and deleting remote branches or other destructive actions still need the user's explicit ok.
 - Before using "dynamic workflows", "ultra code" or any harness feature that immediately spawns a large swarm of subagents, always explain the tradeoffs and ask the user for explicit approval.
 

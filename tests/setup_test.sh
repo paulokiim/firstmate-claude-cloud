@@ -5,8 +5,11 @@ set -euo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail() { echo "FALHOU: $*" >&2; exit 1; }
 
-home="$(mktemp -d)"
-trap 'rm -rf "$home"' EXIT
+tmpdirs=()
+cleanup() { [ "${#tmpdirs[@]}" -eq 0 ] || rm -rf "${tmpdirs[@]}"; }
+trap cleanup EXIT
+mk() { tmpdirs+=("$(mktemp -d)"); }
+mk; home="${tmpdirs[-1]}"
 hook="$home/.claude/hooks/require-no-mistakes.sh"
 settings="$home/.claude/settings.json"
 
@@ -57,19 +60,21 @@ pushhook="$home/.claude/hooks/allow-branch-push.sh"
 [ "$(jq --arg c "$pushhook" '[.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[] | select(.command == $c)] | length' "$settings")" = 1 ] || fail "hook de push registrado errado"
 # Comportamento real: com remote.origin.push apontando para main e uma tag de mesmo nome,
 # o comando que o hook devolve ainda empurra só a branch claude/x para claude/x.
-pr="$(mktemp -d)"
-trap 'rm -rf "$home" "$home2" "$home3" "$home4" "$home5" "$pr"' EXIT
+mk; pr="${tmpdirs[-1]}"
 git init -q --bare "$pr/remote.git"
 git init -q -b claude/x "$pr/work"
 git -C "$pr/work" -c user.name=t -c user.email=t@t commit -q --allow-empty -m a
 git -C "$pr/work" tag claude/x
 git -C "$pr/work" remote add origin "$pr/remote.git"
+git -C "$pr/work" config push.followTags true
+git -C "$pr/work" tag -a v9 -m v9
 git -C "$pr/work" config remote.origin.push '+refs/heads/claude/x:refs/heads/main'
 rewritten="$(jq -n '{tool_input:{command:"git push -u origin claude/x"}}' | bash "$pushhook" | jq -r '.hookSpecificOutput.updatedInput.command')"
 (cd "$pr/work" && bash -c "$rewritten" >/dev/null 2>&1) || fail "push reescrito falhou: $rewritten"
 git -C "$pr/remote.git" rev-parse -q --verify refs/heads/claude/x >/dev/null || fail "branch não chegou ao remoto"
 ! git -C "$pr/remote.git" rev-parse -q --verify refs/heads/main >/dev/null || fail "push foi parar em main"
 ! git -C "$pr/remote.git" rev-parse -q --verify refs/tags/claude/x >/dev/null || fail "tag foi publicada"
+! git -C "$pr/remote.git" rev-parse -q --verify refs/tags/v9 >/dev/null || fail "followTags publicou tag"
 # Comportamento do hook: só push simples de branch de trabalho é aprovado.
 push_decision() { jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$pushhook" | jq -rs "(.[0].hookSpecificOutput.permissionDecision) // \"nenhuma\""; }
 for ok in "git push origin claude/x" "git push -u origin claude/x" "git push --set-upstream origin claude/feat-a_b.1.2"; do
@@ -86,14 +91,12 @@ grep -q "pre-authorized, permanently" "$home/.claude/CLAUDE.md" || fail "CLAUDE.
 grep -q "however many rounds" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a regra de rodar o no-mistakes de novo"
 
 # Sem settings.json prévio também funciona.
-home2="$(mktemp -d)"
-trap 'rm -rf "$home" "$home2"' EXIT
+mk; home2="${tmpdirs[-1]}"
 HOME="$home2" bash "$repo_dir/setup.sh" >/dev/null
 [ "$(jq '.hooks.PreToolUse | length' "$home2/.claude/settings.json")" = 2 ] || fail "settings.json novo incorreto"
 
 # Outro hook do usuário na mesma entrada do hook do no-mistakes continua lá.
-home3="$(mktemp -d)"
-trap 'rm -rf "$home" "$home2" "$home3"' EXIT
+mk; home3="${tmpdirs[-1]}"
 mkdir -p "$home3/.claude"
 hook3="$home3/.claude/hooks/require-no-mistakes.sh"
 jq -n --arg h "$hook3" '{hooks:{PreToolUse:[{matcher:"mcp__github__create_pull_request",hooks:[{type:"command",command:"/meu.sh"},{type:"command",command:$h}]}]}}' > "$home3/.claude/settings.json"
@@ -103,8 +106,7 @@ s3="$home3/.claude/settings.json"
 [ "$(jq --arg c "$hook3" '[.hooks.PreToolUse[].hooks[] | select(.command == $c)] | length' "$s3")" = 1 ] || fail "hook do no-mistakes duplicado na entrada compartilhada"
 
 # settings.json inválido para com mensagem clara e não deixa temporário.
-home4="$(mktemp -d)"
-trap 'rm -rf "$home" "$home2" "$home3" "$home4"' EXIT
+mk; home4="${tmpdirs[-1]}"
 mkdir -p "$home4/.claude"
 echo '{quebrado' > "$home4/.claude/settings.json"
 if err="$(HOME="$home4" bash "$repo_dir/setup.sh" 2>&1 >/dev/null)"; then fail "setup.sh aceitou settings.json inválido"; fi
@@ -112,8 +114,7 @@ case "$err" in *"não é um objeto JSON válido"*) ;; *) fail "mensagem de erro 
 [ -z "$(find "$home4/.claude" -maxdepth 1 -name 'settings.json.*')" ] || fail "arquivo temporário ficou para trás"
 
 # Entrada PreToolUse sem .hooks não quebra o setup e é preservada.
-home5="$(mktemp -d)"
-trap 'rm -rf "$home" "$home2" "$home3" "$home4" "$home5"' EXIT
+mk; home5="${tmpdirs[-1]}"
 mkdir -p "$home5/.claude"
 echo '{"hooks":{"PreToolUse":[{"matcher":"Bash"}]}}' > "$home5/.claude/settings.json"
 HOME="$home5" bash "$repo_dir/setup.sh" >/dev/null || fail "entrada sem .hooks quebrou o setup"
