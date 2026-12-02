@@ -12,7 +12,7 @@ settings="$home/.claude/settings.json"
 
 # settings.json com conteúdo do usuário e um CLAUDE.md pessoal já existentes.
 mkdir -p "$home/.claude"
-echo '{"model":"x","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"/outro.sh"}]}]}}' > "$settings"
+echo '{"model":"x","permissions":{"allow":["Bash(ls:*)"],"deny":["Bash(rm -rf:*)"]},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"/outro.sh"}]}]}}' > "$settings"
 echo "pessoal" > "$home/.claude/CLAUDE.md"
 # Um Explore pessoal (mesmo nome de um agente do repo) e um agente só do usuário.
 mkdir -p "$home/.claude/agents"
@@ -51,7 +51,11 @@ n="$(jq --arg c "$hook" '[.hooks.PreToolUse[] | select(.matcher == "mcp__github_
 # Commit e push de branch de trabalho liberados, sem duplicar nem apagar permissões do usuário.
 jq -e '.permissions.allow | index("Bash(git commit:*)") and index("Bash(git push -u origin claude/*)")' "$settings" >/dev/null || fail "allow de commit/push ausente"
 [ "$(jq '[.permissions.allow[] | select(. == "Bash(git commit:*)")] | length' "$settings")" = 1 ] || fail "allow duplicado após rodar duas vezes"
-jq -e '.permissions.allow | any(test("merge|force|--force|push:\\*"))' "$settings" >/dev/null && fail "allow amplo demais"
+jq -e '.permissions.allow[0] == "Bash(ls:*)" and (.permissions.deny | index("Bash(rm -rf:*)"))' "$settings" >/dev/null || fail "permissões do usuário não preservadas"
+[ "$(jq '[.permissions.deny[] | select(. == "Bash(git push*--force*)")] | length' "$settings")" = 1 ] || fail "deny de force-push ausente ou duplicado"
+for d in 'Bash(git push* -f*)' 'Bash(git push*:*)' 'Bash(git push*+*)' 'Bash(git push*main*)'; do
+  jq -e --arg d "$d" '.permissions.deny | index($d)' "$settings" >/dev/null || fail "deny ausente: $d"
+done
 grep -q "pre-authorized, permanently" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a autorização de commit/push"
 
 # Sem settings.json prévio também funciona.
