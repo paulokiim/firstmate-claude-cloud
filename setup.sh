@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Instala o setup de usuário do Claude Code: regras globais (~/.claude/CLAUDE.md),
+# permissões de git add/commit e o hook que aprova push de branch claude/*,
 # os subagentes do roteamento de modelos (~/.claude/agents/) e o hook que recusa
 # PR sem veredito aprovado do no-mistakes.
 # Pode rodar várias vezes; o resultado é sempre o mesmo.

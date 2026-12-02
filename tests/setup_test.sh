@@ -57,13 +57,13 @@ pushhook="$home/.claude/hooks/allow-branch-push.sh"
 [ "$(jq --arg c "$pushhook" '[.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[] | select(.command == $c)] | length' "$settings")" = 1 ] || fail "hook de push registrado errado"
 # Comportamento do hook: só push simples de branch de trabalho é aprovado.
 push_decision() { jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$pushhook" | jq -rs "(.[0].hookSpecificOutput.permissionDecision) // \"nenhuma\""; }
-for ok in "git push origin claude/x" "git push -u origin claude/x" "git push --set-upstream origin feat/a-b_1.2"; do
+for ok in "git push origin claude/x" "git push -u origin claude/x" "git push --set-upstream origin claude/feat-a_b.1.2"; do
   [ "$(push_decision "$ok")" = allow ] || fail "push legítimo não aprovado: $ok"
 done
 # shellcheck disable=SC2016
 for bad in "git push origin claude/x:main" "git push origin claude/x:claude/outra" "git push origin claude/x --force" "git push -f origin claude/x" \
   "git push origin claude/x --delete" "git push origin claude/x --mirror" "git push origin claude/x --all" "git push origin claude/x --prune" \
-  "git push origin +claude/x" "git push origin main" "git push origin master" "git push origin claude/main" "git push origin claude/x main" \
+  "git push origin +claude/x" "git push origin main" "git push origin master" "git push origin HEAD" "git push -u origin HEAD" "git push origin colega/feature" "git push origin v1.0" "git push origin claude/main" "git push origin claude/x main" \
   "git push origin claude/x && rm -rf /" "git push origin claude/x; ls" 'git push origin $(echo main)' "git push origin" "git push upstream claude/x" "git push origin -d claude/x" "git status"; do
   [ "$(push_decision "$bad")" = nenhuma ] || fail "push perigoso aprovado: $bad"
 done
