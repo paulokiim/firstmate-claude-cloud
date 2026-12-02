@@ -83,6 +83,7 @@ for bad in "git push origin claude/x:main" "git push origin claude/x:claude/outr
   [ "$(push_decision "$bad")" = nenhuma ] || fail "push perigoso aprovado: $bad"
 done
 grep -q "pre-authorized, permanently" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a autorização de commit/push"
+grep -q "however many rounds" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a regra de rodar o no-mistakes de novo"
 
 # Sem settings.json prévio também funciona.
 home2="$(mktemp -d)"
