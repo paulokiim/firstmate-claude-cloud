@@ -48,6 +48,12 @@ cmp -s "$repo_dir/claude/hooks/require-no-mistakes.sh" "$hook" || fail "hook dif
 n="$(jq --arg c "$hook" '[.hooks.PreToolUse[] | select(.matcher == "mcp__github__create_pull_request") | .hooks[] | select(.command == $c)] | length' "$settings")"
 [ "$n" = 1 ] || fail "hook do no-mistakes registrado $n vezes, esperado 1"
 
+# Commit e push de branch de trabalho liberados, sem duplicar nem apagar permissões do usuário.
+jq -e '.permissions.allow | index("Bash(git commit:*)") and index("Bash(git push -u origin claude/*)")' "$settings" >/dev/null || fail "allow de commit/push ausente"
+[ "$(jq '[.permissions.allow[] | select(. == "Bash(git commit:*)")] | length' "$settings")" = 1 ] || fail "allow duplicado após rodar duas vezes"
+jq -e '.permissions.allow | any(test("merge|force|--force|push:\\*"))' "$settings" >/dev/null && fail "allow amplo demais"
+grep -q "pre-authorized, permanently" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a autorização de commit/push"
+
 # Sem settings.json prévio também funciona.
 home2="$(mktemp -d)"
 trap 'rm -rf "$home" "$home2"' EXIT

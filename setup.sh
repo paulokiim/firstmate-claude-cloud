@@ -33,13 +33,18 @@ install -m 755 "$repo_dir/claude/hooks/require-no-mistakes.sh" "$hook"
 
 # Registra o hook uma vez só, preservando o resto do settings.json:
 # tira só o comando deste hook de onde ele estiver e acrescenta uma entrada nova.
+# Commit e push de branch de trabalho liberados sem prompt. Merge, deploy e force-push ficam de fora.
+allow_rules='["Bash(git add:*)","Bash(git commit:*)","Bash(git push -u origin claude/*)","Bash(git push origin claude/*)"]'
+
 [ -s "$settings" ] || echo '{}' > "$settings"
 jq -e 'type == "object"' "$settings" >/dev/null 2>&1 \
   || { echo "setup.sh: $settings não é um objeto JSON válido; corrija ou apague o arquivo e rode de novo" >&2; exit 1; }
 tmp="$(mktemp "$settings.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-if ! jq --arg cmd "$hook" '
-  .hooks = (.hooks // {})
+if ! jq --arg cmd "$hook" --argjson allow "$allow_rules" '
+  .permissions = (.permissions // {})
+  | .permissions.allow = (((.permissions.allow // []) + $allow) | unique)
+  | .hooks = (.hooks // {})
   | .hooks.PreToolUse = (
       ((.hooks.PreToolUse // [])
         | map(if (.hooks | type) == "array" and any(.hooks[]; .command == $cmd)
