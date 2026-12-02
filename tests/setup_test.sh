@@ -44,17 +44,28 @@ case ", $explore_tools," in *", Edit,"*|*", Write,"*|*", NotebookEdit,"*) fail "
 cmp -s "$repo_dir/claude/hooks/require-no-mistakes.sh" "$hook" || fail "hook diferente do repositório"
 
 [ "$(jq -r .model "$settings")" = "x" ] || fail "settings.json perdeu campos existentes"
-[ "$(jq '[.hooks.PreToolUse[] | select(.matcher == "Bash")] | length' "$settings")" = 1 ] || fail "hook existente foi removido"
+[ "$(jq '[.hooks.PreToolUse[].hooks[] | select(.command == "/outro.sh")] | length' "$settings")" = 1 ] || fail "hook existente foi removido"
 n="$(jq --arg c "$hook" '[.hooks.PreToolUse[] | select(.matcher == "mcp__github__create_pull_request") | .hooks[] | select(.command == $c)] | length' "$settings")"
 [ "$n" = 1 ] || fail "hook do no-mistakes registrado $n vezes, esperado 1"
 
 # Commit e push de branch de trabalho liberados, sem duplicar nem apagar permissões do usuário.
-jq -e '.permissions.allow | index("Bash(git commit:*)") and index("Bash(git push -u origin claude/*)")' "$settings" >/dev/null || fail "allow de commit/push ausente"
+jq -e '.permissions.allow | index("Bash(git commit:*)") and index("Bash(git add:*)")' "$settings" >/dev/null || fail "allow de commit/push ausente"
 [ "$(jq '[.permissions.allow[] | select(. == "Bash(git commit:*)")] | length' "$settings")" = 1 ] || fail "allow duplicado após rodar duas vezes"
 jq -e '.permissions.allow[0] == "Bash(ls:*)" and (.permissions.deny | index("Bash(rm -rf:*)"))' "$settings" >/dev/null || fail "permissões do usuário não preservadas"
-[ "$(jq '[.permissions.deny[] | select(. == "Bash(git push*--force*)")] | length' "$settings")" = 1 ] || fail "deny de force-push ausente ou duplicado"
-for d in 'Bash(git push* -f*)' 'Bash(git push*:*)' 'Bash(git push*+*)' 'Bash(git push*main*)'; do
-  jq -e --arg d "$d" '.permissions.deny | index($d)' "$settings" >/dev/null || fail "deny ausente: $d"
+pushhook="$home/.claude/hooks/allow-branch-push.sh"
+[ -x "$pushhook" ] || fail "hook de push não instalado"
+[ "$(jq --arg c "$pushhook" '[.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[] | select(.command == $c)] | length' "$settings")" = 1 ] || fail "hook de push registrado errado"
+# Comportamento do hook: só push simples de branch de trabalho é aprovado.
+push_decision() { jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$pushhook" | jq -rs "(.[0].hookSpecificOutput.permissionDecision) // \"nenhuma\""; }
+for ok in "git push origin claude/x" "git push -u origin claude/x" "git push --set-upstream origin feat/a-b_1.2"; do
+  [ "$(push_decision "$ok")" = allow ] || fail "push legítimo não aprovado: $ok"
+done
+# shellcheck disable=SC2016
+for bad in "git push origin claude/x:main" "git push origin claude/x:claude/outra" "git push origin claude/x --force" "git push -f origin claude/x" \
+  "git push origin claude/x --delete" "git push origin claude/x --mirror" "git push origin claude/x --all" "git push origin claude/x --prune" \
+  "git push origin +claude/x" "git push origin main" "git push origin master" "git push origin claude/main" "git push origin claude/x main" \
+  "git push origin claude/x && rm -rf /" "git push origin claude/x; ls" 'git push origin $(echo main)' "git push origin" "git push upstream claude/x" "git push origin -d claude/x" "git status"; do
+  [ "$(push_decision "$bad")" = nenhuma ] || fail "push perigoso aprovado: $bad"
 done
 grep -q "pre-authorized, permanently" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a autorização de commit/push"
 
@@ -62,7 +73,7 @@ grep -q "pre-authorized, permanently" "$home/.claude/CLAUDE.md" || fail "CLAUDE.
 home2="$(mktemp -d)"
 trap 'rm -rf "$home" "$home2"' EXIT
 HOME="$home2" bash "$repo_dir/setup.sh" >/dev/null
-[ "$(jq '.hooks.PreToolUse | length' "$home2/.claude/settings.json")" = 1 ] || fail "settings.json novo incorreto"
+[ "$(jq '.hooks.PreToolUse | length' "$home2/.claude/settings.json")" = 2 ] || fail "settings.json novo incorreto"
 
 # Outro hook do usuário na mesma entrada do hook do no-mistakes continua lá.
 home3="$(mktemp -d)"
@@ -90,6 +101,6 @@ trap 'rm -rf "$home" "$home2" "$home3" "$home4" "$home5"' EXIT
 mkdir -p "$home5/.claude"
 echo '{"hooks":{"PreToolUse":[{"matcher":"Bash"}]}}' > "$home5/.claude/settings.json"
 HOME="$home5" bash "$repo_dir/setup.sh" >/dev/null || fail "entrada sem .hooks quebrou o setup"
-[ "$(jq '.hooks.PreToolUse | length' "$home5/.claude/settings.json")" = 2 ] || fail "entrada sem .hooks não foi preservada"
+[ "$(jq '.hooks.PreToolUse | length' "$home5/.claude/settings.json")" = 3 ] || fail "entrada sem .hooks não foi preservada"
 
 echo "ok: setup.sh"
