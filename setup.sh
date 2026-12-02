@@ -66,4 +66,4 @@ if ! jq --arg cmd "$hook" --arg pushcmd "$push_hook" --argjson allow "$allow_rul
 fi
 mv "$tmp" "$settings"
 
-echo "setup.sh: CLAUDE.md, agentes e hook do no-mistakes instalados em $claude_dir"
+echo "setup.sh: CLAUDE.md, agentes e hook do no-mistakes e hook de push de branch claude/* instalados em $claude_dir"

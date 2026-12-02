@@ -55,6 +55,21 @@ jq -e '.permissions.allow[0] == "Bash(ls:*)" and (.permissions.deny | index("Bas
 pushhook="$home/.claude/hooks/allow-branch-push.sh"
 [ -x "$pushhook" ] || fail "hook de push não instalado"
 [ "$(jq --arg c "$pushhook" '[.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[] | select(.command == $c)] | length' "$settings")" = 1 ] || fail "hook de push registrado errado"
+# Comportamento real: com remote.origin.push apontando para main e uma tag de mesmo nome,
+# o comando que o hook devolve ainda empurra só a branch claude/x para claude/x.
+pr="$(mktemp -d)"
+trap 'rm -rf "$home" "$home2" "$home3" "$home4" "$home5" "$pr"' EXIT
+git init -q --bare "$pr/remote.git"
+git init -q -b claude/x "$pr/work"
+git -C "$pr/work" -c user.name=t -c user.email=t@t commit -q --allow-empty -m a
+git -C "$pr/work" tag claude/x
+git -C "$pr/work" remote add origin "$pr/remote.git"
+git -C "$pr/work" config remote.origin.push '+refs/heads/claude/x:refs/heads/main'
+rewritten="$(jq -n '{tool_input:{command:"git push -u origin claude/x"}}' | bash "$pushhook" | jq -r '.hookSpecificOutput.updatedInput.command')"
+(cd "$pr/work" && bash -c "$rewritten" >/dev/null 2>&1) || fail "push reescrito falhou: $rewritten"
+git -C "$pr/remote.git" rev-parse -q --verify refs/heads/claude/x >/dev/null || fail "branch não chegou ao remoto"
+! git -C "$pr/remote.git" rev-parse -q --verify refs/heads/main >/dev/null || fail "push foi parar em main"
+! git -C "$pr/remote.git" rev-parse -q --verify refs/tags/claude/x >/dev/null || fail "tag foi publicada"
 # Comportamento do hook: só push simples de branch de trabalho é aprovado.
 push_decision() { jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$pushhook" | jq -rs "(.[0].hookSpecificOutput.permissionDecision) // \"nenhuma\""; }
 for ok in "git push origin claude/x" "git push -u origin claude/x" "git push --set-upstream origin claude/feat-a_b.1.2"; do
