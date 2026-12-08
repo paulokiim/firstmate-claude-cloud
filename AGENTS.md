@@ -3,8 +3,9 @@
 Setup de usuário do Claude Code para os ambientes de nuvem (claude.ai/code) do Paulo. Um script
 de bootstrap em cada ambiente clona este repositório e roda `setup.sh`, que instala em `~/.claude`
 as regras globais, os subagentes do roteamento de modelos e dois hooks. O repositório é público e
-só tem shell e Markdown. Texto para pessoas e regras de agente em português; código e comentários
-de código também seguem o estilo existente (comentários em português).
+só tem shell e Markdown. A documentação (README, AGENTS.md, `firstmate/coordenador.md`) e os
+comentários de shell são em português; `claude/CLAUDE.md` e `claude/agents/*.md` são em inglês, porque
+são instruções lidas por agentes em qualquer projeto. Mantenha o idioma de cada arquivo.
 
 ## Cuidado: dois CLAUDE.md diferentes
 
@@ -22,7 +23,7 @@ Nunca troque o symlink da raiz por uma cópia do `claude/CLAUDE.md`, nem o contr
 | `setup.sh` | Instalador idempotente. Copia `claude/` para `~/.claude`, registra os hooks em `settings.json` com `jq` e libera `git add` e `git commit`. Um arquivo diferente já existente vira `.bak`. |
 | `claude/CLAUDE.md` | Regras globais de engenharia, incluindo "Model routing". |
 | `claude/agents/` | Subagentes `ui-designer` (Fable 5.2), `architect` (Opus 5.5), `implementer` (Sonnet 5.5) e `Explore` (Sonnet 5.5, substitui o embutido). O modelo fica fixado no frontmatter de cada arquivo. |
-| `claude/hooks/require-no-mistakes.sh` | Hook `PreToolUse` de `mcp__github__create_pull_request`: nega PR sem veredito aprovado do no-mistakes para o commit exato da branch, ou sem a etapa `e2e` válida. |
+| `claude/hooks/require-no-mistakes.sh` | Hook `PreToolUse` de `mcp__github__create_pull_request`: nega PR sem veredito aprovado (ou `dispensado`, só a pedido explícito do Paulo) do no-mistakes para o commit exato da branch, ou sem a etapa `e2e` válida. |
 | `claude/hooks/allow-branch-push.sh` | Hook `PreToolUse` de `Bash`: aprova só `git push [-u] origin claude/<branch>` e reescreve com refspec explícito. |
 | `firstmate/coordenador.md` | Regras do coordenador do projeto. Não é instalado: o Paulo cola o arquivo nas instruções de cada projeto e recola quando muda. |
 | `tests/` | `setup_test.sh` e `require-no-mistakes.test.sh`. |
@@ -41,7 +42,7 @@ repositório) em `<git-common-dir>/no-mistakes/<sha>.json`; o hook só os lê.
 - `setup.sh` deve continuar idempotente e preservar o `settings.json` do usuário. Mudou o que é
   instalado ou como: atualize o README e o `tests/setup_test.sh`.
 - Mudou a tabela de modelos: atualize juntos `claude/CLAUDE.md`, `claude/agents/*.md`,
-  `firstmate/coordenador.md` e a tabela do README.
+  `firstmate/coordenador.md`, a tabela do README e a linha de `claude/agents/` do Mapa deste arquivo.
 - A main é lida por todo ambiente em cada sessão nova. Uma mudança ruim chega a todas as sessões;
   por isso toda mudança vai por PR com no-mistakes aprovado.
 
