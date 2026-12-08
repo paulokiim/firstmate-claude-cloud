@@ -60,4 +60,4 @@ bash tests/setup_test.sh
 bash tests/require-no-mistakes.test.sh
 ```
 
-Requisitos: `bash`, `git` e `jq`.
+Requisitos: `bash`, `git` e `jq` (e `shellcheck` para o lint). O guia para agentes que trabalham neste repositório é o [AGENTS.md](AGENTS.md); `CLAUDE.md` na raiz é um symlink para ele (não confundir com `claude/CLAUDE.md`, que é instalado nos ambientes).

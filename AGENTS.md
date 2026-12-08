@@ -1,0 +1,60 @@
+# firstmate-claude-cloud agent guide
+
+Setup de usuário do Claude Code para os ambientes de nuvem (claude.ai/code) do Paulo. Um script
+de bootstrap em cada ambiente clona este repositório e roda `setup.sh`, que instala em `~/.claude`
+as regras globais, os subagentes do roteamento de modelos e dois hooks. O repositório é público e
+só tem shell e Markdown. Texto para pessoas e regras de agente em português; código e comentários
+de código também seguem o estilo existente (comentários em português).
+
+## Cuidado: dois CLAUDE.md diferentes
+
+- `CLAUDE.md` na raiz (symlink para este `AGENTS.md`): instruções para quem trabalha NESTE repositório.
+- `claude/CLAUDE.md`: o produto do repositório. É copiado para `~/.claude/CLAUDE.md` de todo
+  ambiente e vale em todos os projetos do Paulo. Mudá-lo muda o comportamento de todas as sessões.
+  Mantenha-o curto e útil a quase toda sessão (a seção "Maintaining this file" dele diz como).
+
+Nunca troque o symlink da raiz por uma cópia do `claude/CLAUDE.md`, nem o contrário.
+
+## Mapa
+
+| Caminho | O que é |
+| --- | --- |
+| `setup.sh` | Instalador idempotente. Copia `claude/` para `~/.claude`, registra os hooks em `settings.json` com `jq` e libera `git add` e `git commit`. Um arquivo diferente já existente vira `.bak`. |
+| `claude/CLAUDE.md` | Regras globais de engenharia, incluindo "Model routing". |
+| `claude/agents/` | Subagentes `ui-designer` (Fable 5.2), `architect` (Opus 5.5), `implementer` (Sonnet 5.5) e `Explore` (Sonnet 5.5, substitui o embutido). O modelo fica fixado no frontmatter de cada arquivo. |
+| `claude/hooks/require-no-mistakes.sh` | Hook `PreToolUse` de `mcp__github__create_pull_request`: nega PR sem veredito aprovado do no-mistakes para o commit exato da branch, ou sem a etapa `e2e` válida. |
+| `claude/hooks/allow-branch-push.sh` | Hook `PreToolUse` de `Bash`: aprova só `git push [-u] origin claude/<branch>` e reescreve com refspec explícito. |
+| `firstmate/coordenador.md` | Regras do coordenador do projeto. Não é instalado: o Paulo cola o arquivo nas instruções de cada projeto e recola quando muda. |
+| `tests/` | `setup_test.sh` e `require-no-mistakes.test.sh`. |
+| `.no-mistakes.yaml` | Comandos de prepare, test e lint para o verificador no-mistakes. |
+| `README.md` | Documentação para pessoas: bootstrap, o que é instalado, roteamento de modelos, regra de e2e. |
+
+Os vereditos do no-mistakes são gravados pela skill `no-mistakes-cloud` da conta (não está neste
+repositório) em `<git-common-dir>/no-mistakes/<sha>.json`; o hook só os lê.
+
+## Regras de mudança
+
+- Conteúdo que mexe no comportamento das sessões (`claude/`, `firstmate/`) é lido por agentes em
+  todo projeto. Ao editar, mantenha o texto direto e sem ambiguidade, e sem o travessão longo.
+- Hooks precisam falhar fechado para o que protegem (PR sem veredito, push fora de `claude/*`) e
+  nunca quebrar o resto: sem `jq`, o hook de push só deixa de aprovar.
+- `setup.sh` deve continuar idempotente e preservar o `settings.json` do usuário. Mudou o que é
+  instalado ou como: atualize o README e o `tests/setup_test.sh`.
+- Mudou a tabela de modelos: atualize juntos `claude/CLAUDE.md`, `claude/agents/*.md`,
+  `firstmate/coordenador.md` e a tabela do README.
+- A main é lida por todo ambiente em cada sessão nova. Uma mudança ruim chega a todas as sessões;
+  por isso toda mudança vai por PR com no-mistakes aprovado.
+
+## Testes e lint
+
+Requisitos: `bash`, `git`, `jq`, `shellcheck`.
+
+```sh
+bash tests/setup_test.sh
+bash tests/require-no-mistakes.test.sh
+shellcheck setup.sh tests/*.sh claude/hooks/*.sh
+```
+
+Os testes rodam sem rede e sem GitHub, num diretório temporário. `setup_test.sh` usa um `$HOME`
+temporário: nunca rode `setup.sh` com o `$HOME` real para validar. Toda mudança de comportamento
+nos scripts leva um teste que falha sem ela, na mesma PR.
