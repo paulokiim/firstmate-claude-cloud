@@ -111,10 +111,18 @@ for args in calls:
     owner, repo = m.group(1), m.group(2)
     if "{" in owner or "{" in repo:
         out({"erro": "escreva owner e repo literais no endpoint do gh api, sem {owner}/{repo}"})
+    def body_file(path, origem):
+        # O hook lê o arquivo antes do comando rodar: só vale caminho absoluto, escrito
+        # num comando anterior (citado uma vez só neste comando).
+        if not path.startswith("/"):
+            out({"erro": f"use caminho absoluto em {origem} ({path}); o hook não sabe o diretório do comando"})
+        if src.count(path) > 1:
+            out({"erro": f"escreva {path} num comando anterior; aqui ele aparece mais de uma vez e o hook leria a versão antiga"})
     data = {}
     if inp is not None:
         if inp == "-":
             out({"erro": "gh api --input - (stdin) não pode ser conferido; use --input <arquivo> ou -f/-F"})
+        body_file(inp, "--input")
         try:
             with open(inp, encoding="utf-8") as fh:
                 data = json.load(fh)
@@ -127,6 +135,7 @@ for args in calls:
             path = v[1:]
             if path == "-":
                 out({"erro": f"-F {k}=@- (stdin) não pode ser conferido; use um arquivo"})
+            body_file(path, f"-F {k}=@")
             try:
                 with open(path, encoding="utf-8") as fh:
                     v = fh.read()
