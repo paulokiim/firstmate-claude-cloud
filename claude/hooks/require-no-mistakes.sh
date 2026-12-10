@@ -40,7 +40,21 @@ import json, re, shlex, sys
 def out(obj):
     print(json.dumps(obj)); sys.exit(0)
 
-src = sys.argv[1]
+def drop_heredocs(text):
+    # O corpo de um heredoc é dado, não comando: some antes de tokenizar.
+    keep, end, strip = [], None, False
+    for line in text.split("\n"):
+        if end is not None:
+            if (line.lstrip("\t") if strip else line) == end:
+                end = None
+            continue
+        keep.append(line)
+        m = re.search(r"(?<!<)<<(-?)(?!<)\s*(['\"]?)([A-Za-z0-9_]+)\2", line)
+        if m:
+            end, strip = m.group(3), m.group(1) == "-"
+    return "\n".join(keep)
+
+src = drop_heredocs(sys.argv[1])
 SEP = "();<>|&\n"
 UNCHECKED = ("crie a PR com gh api repos/<owner>/<repo>/pulls (-f head=... -F body=@arquivo); "
              "gh pr create e GraphQL não são conferidos")
