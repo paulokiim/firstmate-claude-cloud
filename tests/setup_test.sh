@@ -48,7 +48,7 @@ cmp -s "$repo_dir/claude/hooks/require-no-mistakes.sh" "$hook" || fail "hook dif
 
 [ "$(jq -r .model "$settings")" = "x" ] || fail "settings.json perdeu campos existentes"
 [ "$(jq '[.hooks.PreToolUse[].hooks[] | select(.command == "/outro.sh")] | length' "$settings")" = 1 ] || fail "hook existente foi removido"
-n="$(jq --arg c "$hook" '[.hooks.PreToolUse[] | select(.matcher == "mcp__github__create_pull_request") | .hooks[] | select(.command == $c)] | length' "$settings")"
+n="$(jq --arg c "$hook" '[.hooks.PreToolUse[] | select(.matcher == "Bash|mcp__github__create_pull_request") | .hooks[] | select(.command == $c)] | length' "$settings")"
 [ "$n" = 1 ] || fail "hook do no-mistakes registrado $n vezes, esperado 1"
 
 # Commit e push de branch de trabalho liberados, sem duplicar nem apagar permissões do usuário.

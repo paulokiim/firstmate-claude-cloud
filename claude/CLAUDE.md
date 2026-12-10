@@ -17,6 +17,12 @@
   - A change that touches several of these needs a test for each.
   If the repository has no end-to-end setup for that layer yet, add one in the same PR instead of skipping the test.
   Only changes with no behavior (docs, comments, formatting) are exempt, and the PR says so.
+- Every UI or UX change ships with visual evidence the user can see without running anything.
+  - Capture it from the real app running at the PR's commit, ideally from the e2e test itself (Playwright `page.screenshot`, `video: 'on'`): screenshots of each changed screen after the change, and before it when something existing changed, at phone and desktop widths, in the states the change touches (empty, loading, error, dark theme if the app has one).
+  - Animations, transitions and multi-step flows also need a short GIF or MP4. A text description never replaces the image.
+  - Save the files under `<git-common-dir>/no-mistakes/evidencias/<sha>/` for the no-mistakes verifier, which checks them.
+  - In the PR body, add a `## Visual evidence` section that embeds every file. Commit the files to an orphan branch `claude/evidence/<branch name without claude/>` of the same repository and link them by that commit's SHA: `![desc](https://github.com/<owner>/<repo>/blob/<sha>/<file>?raw=true)` (a GIF renders inline; link an MP4). With `gh api`, write the body to a file at an absolute path in an earlier command and pass `-F body=@/that/path`: the PR hook reads it there, and cannot read a `$(...)` body.
+  - Also attach the files to your message to the user (in a Claude project thread, copy them under `/mnt/project-files/` and list them in `attached_outputs`).
 - When end-to-end testing a product, be picky about the UI you see and be obsessed with pixel perfection.
   If something clearly looks off, even if it is not directly related to what you are doing, try to get it fixed along the way.
 - Apply that same high standard to engineering excellence: lint, test failures, and test flakiness.

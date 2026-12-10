@@ -4,7 +4,7 @@ Setup de usuário do Claude Code para os ambientes de nuvem (claude.ai/code). To
 
 - `~/.claude/CLAUDE.md`: as regras globais de engenharia, válidas em qualquer projeto ([claude/CLAUDE.md](claude/CLAUDE.md)).
 - `~/.claude/agents/`: os subagentes do roteamento de modelos ([claude/agents/](claude/agents/)). Só os arquivos com estes nomes são instalados; outros agentes seus ficam como estão.
-- `~/.claude/hooks/require-no-mistakes.sh`: hook `PreToolUse` que recusa `mcp__github__create_pull_request` sem veredito aprovado do verificador no-mistakes para o commit exato da branch ([claude/hooks/require-no-mistakes.sh](claude/hooks/require-no-mistakes.sh)). O veredito é gravado pela skill `no-mistakes-cloud` da conta. Um veredito aprovado também precisa da etapa `e2e`: ou lista os testes end-to-end que cobrem a mudança (`etapas.e2e.testes`), e cada um precisa existir no commit e ter sido adicionado ou alterado no branch, ou diz `nao-aplicavel` com o motivo (só documentação, comentário ou formatação).
+- `~/.claude/hooks/require-no-mistakes.sh`: hook `PreToolUse` que recusa criar PR sem veredito aprovado do verificador no-mistakes para o commit exato da branch ([claude/hooks/require-no-mistakes.sh](claude/hooks/require-no-mistakes.sh)). Vale para o conector (`mcp__github__create_pull_request`) e para `gh api` no Bash (POST em `repos/<owner>/<repo>/pulls`, o caminho usado nas sessões de nuvem); `gh pr create` e a mutação GraphQL `createPullRequest` são recusados, porque não dá para conferi-los, e a mensagem indica o `gh api`; outros comandos Bash passam direto. O veredito é gravado pela skill `no-mistakes-cloud` da conta. Um veredito aprovado também precisa da etapa `e2e`: ou lista os testes end-to-end que cobrem a mudança (`etapas.e2e.testes`), e cada um precisa existir no commit e ter sido adicionado ou alterado no branch, ou diz `nao-aplicavel` com o motivo (só documentação, comentário ou formatação). Em mudança de UI ou UX (`etapas.e2e.tipos` com `ui` ou `ux`), também precisa da etapa `evidencia` (veja abaixo).
 
 - `~/.claude/settings.json`: libera `git add` e `git commit` (allow) e `git push [-u] origin claude/<branch>` simples (hook `allow-branch-push.sh`, que só aprova esse formato exato de `claude/*` e reescreve o comando com destino explícito; force, delete, mirror, refspec, main/master e encadeamento não são aprovados por ele e seguem o fluxo normal de permissões), e o `CLAUDE.md` global dá a mesma autorização por escrito (útil no auto mode, onde o classificador de segurança lê o `CLAUDE.md`). A única barreira antes de abrir PR é o no-mistakes verde; merge, deploy, force-push, push em main e ações destrutivas continuam pedindo o ok do Paulo.
 
@@ -22,6 +22,18 @@ Toda feature nova e todo fix, no frontend e no backend, vem com pelo menos um te
 | Só lógica, sem efeito em UI, UX ou API | a chamada da função pela interface pública, com entradas reais |
 
 A regra é aplicada em três pontos: o `CLAUDE.md` global e os agentes `implementer` e `architect` orientam quem escreve; o verificador da skill `no-mistakes-cloud` reprova a mudança sem o teste certo; e o hook recusa a PR quando o veredito não aponta um teste e2e do branch.
+
+## Evidência visual obrigatória em UI e UX
+
+Toda mudança de UI ou UX chega com prova visual que o Paulo vê sem rodar nada: screenshots de cada tela alterada (antes e depois, celular e desktop, nos estados afetados) e GIF ou MP4 quando há animação, transição ou fluxo de vários passos. A regra completa está no [claude/CLAUDE.md](claude/CLAUDE.md).
+
+| Onde | O que acontece |
+| --- | --- |
+| Captura | do app real no commit da PR, de preferência pelo próprio teste e2e (Playwright), em `<git-common-dir>/no-mistakes/evidencias/<sha>/` |
+| Verificador (skill `no-mistakes-cloud`) | etapa `evidencia`: abre as imagens e confere que mostram a mudança da intenção; grava `etapas.evidencia.arquivos` |
+| PR | seção `## Visual evidence` com cada arquivo embutido; os arquivos ficam num branch órfão `claude/evidence/<branch>` do mesmo repositório, linkados pelo SHA |
+| Thread | os mesmos arquivos anexados na resposta ao Paulo; o coordenador repassa junto com a PR |
+| Hook | recusa a PR de UI/UX sem `etapas.evidencia` `passou`, com arquivo ausente, vazio ou que não é imagem/vídeo, sem nenhum screenshot, ou com arquivo que não está linkado dentro da seção `## Visual evidence` |
 
 ## Roteamento de modelos
 
