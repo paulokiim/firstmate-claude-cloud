@@ -17,9 +17,10 @@ input=$(cat)
 # Registrado também para Bash: todo comando passa por aqui. Sai cedo, sem exigir nada,
 # quando é Bash e o comando não tem nada que possa criar PR (pulls, gh pr create, createPullRequest).
 bash_re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
-prc_re='gh[[:space:]]+pr[[:space:]]+create'
+# Filtro largo de propósito: o JSON escapa tab e quebra de linha, então `gh pr<TAB>create`
+# só é reconhecido pelo parser abaixo.
 if [[ "$input" =~ $bash_re ]] && [[ "$input" != *pulls* && "$input" != *createPullRequest* ]] \
-  && ! [[ "$input" =~ $prc_re ]]; then exit 0; fi
+  && ! [[ "$input" == *gh* && "$input" == *create* ]]; then exit 0; fi
 
 command -v jq >/dev/null 2>&1 || { echo "require-no-mistakes: jq não encontrado" >&2; exit 2; }
 

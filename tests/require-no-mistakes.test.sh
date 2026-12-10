@@ -139,6 +139,8 @@ bash_cmd "gh api com body de arquivo que não existe nega" deny "gh api repos/ac
 bash_cmd "duas PRs num comando nega" deny "gh api repos/acme/app/pulls -f head=feat; gh api repos/acme/app/pulls -f head=feat"
 bash_cmd "duas PRs em linhas separadas nega" deny "gh api repos/acme/app/pulls -f head=nada"$'\n'"gh api repos/acme/app/pulls -f head=feat"
 bash_cmd "gh pr create nega" deny "gh pr create --head feat --title t --body x"
+bash_cmd "gh pr create com continuação de linha nega" deny "gh pr \\"$'\n'"  create --head feat"
+bash_cmd "gh pr create com tab nega" deny "gh pr"$'\t'"create --head feat"
 bash_cmd "GraphQL createPullRequest nega" deny "gh api graphql -f query='mutation { createPullRequest(input: {}) { clientMutationId } }'"
 bash_cmd "grep por gh pr create passa" allow "grep -n 'gh pr create' README.md"
 bash_cmd "commit que cita gh pr create passa" allow "git commit -m 'usa gh pr create no doc'"
