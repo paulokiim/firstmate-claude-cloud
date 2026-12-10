@@ -15,9 +15,11 @@ deny() {
 
 input=$(cat)
 # Registrado também para Bash: todo comando passa por aqui. Sai cedo, sem exigir nada,
-# quando é Bash e o comando nem menciona pulls (não pode ser criação de PR).
+# quando é Bash e o comando não tem nada que possa criar PR (pulls, gh pr create, createPullRequest).
 bash_re='"tool_name"[[:space:]]*:[[:space:]]*"Bash"'
-if [[ "$input" =~ $bash_re ]] && [[ "$input" != *pulls* ]]; then exit 0; fi
+prc_re='gh[[:space:]]+pr[[:space:]]+create'
+if [[ "$input" =~ $bash_re ]] && [[ "$input" != *pulls* && "$input" != *createPullRequest* ]] \
+  && ! [[ "$input" =~ $prc_re ]]; then exit 0; fi
 
 command -v jq >/dev/null 2>&1 || { echo "require-no-mistakes: jq não encontrado" >&2; exit 2; }
 
@@ -28,7 +30,7 @@ if [ "$tool" = "Bash" ]; then
   # head e body. Sai vazio quando o comando não cria PR; com "erro: ..." quando cria mas
   # não dá para conferir (falha fechado).
   command -v python3 >/dev/null 2>&1 || {
-    [[ "$cmd" == *"gh api"* ]] || exit 0
+    [[ "$cmd" == *"gh "* ]] || exit 0
     deny "no-mistakes: python3 não encontrado para conferir um 'gh api' que pode criar PR."
   }
   pr=$(python3 -I - "$cmd" <<'PY'
@@ -37,12 +39,17 @@ import json, re, shlex, sys
 def out(obj):
     print(json.dumps(obj)); sys.exit(0)
 
+src = sys.argv[1]
+# gh pr create e a mutação GraphQL não passam pelas checagens: nega e indica o caminho conferido.
+if re.search(r"\bgh\s+pr\s+create\b", src) or ("createPullRequest" in src and "graphql" in src):
+    out({"erro": "crie a PR com gh api repos/<owner>/<repo>/pulls (-f head=... -F body=@arquivo); gh pr create e GraphQL não são conferidos"})
 try:
-    lex = shlex.shlex(sys.argv[1], posix=True, punctuation_chars=True)
+    # Quebra de linha separa comandos como ; (o shlex a trataria como espaço).
+    lex = shlex.shlex(src.replace("\n", " ; "), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     toks = list(lex)
 except ValueError:
-    if "gh api" in sys.argv[1] and "pulls" in sys.argv[1]:
+    if "gh api" in src and "pulls" in src:
         out({"erro": "não consegui ler o comando gh api"})
     sys.exit(0)
 
@@ -58,13 +65,13 @@ ENDPOINT = re.compile(r"^(?:https://api\.github\.com)?/?repos/([^/]+)/([^/]+)/pu
 VALUE_FLAGS = {"-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-H", "--header",
                "-q", "--jq", "-t", "--template", "--hostname", "--cache", "-p", "--preview"}
 found = []
+calls = []
 for seg in segs:
-    i = 0
-    while i + 1 < len(seg) and not (seg[i].endswith("gh") and seg[i + 1] == "api"):
-        i += 1
-    if i + 1 >= len(seg):
-        continue
-    args, j = seg[i + 2:], 0
+    starts = [i for i in range(len(seg) - 1) if seg[i].endswith("gh") and seg[i + 1] == "api"]
+    for n, i in enumerate(starts):
+        calls.append(seg[i + 2:starts[n + 1]] if n + 1 < len(starts) else seg[i + 2:])
+for args in calls:
+    j = 0
     method, endpoint, fields, inp = None, None, {}, None
     while j < len(args):
         a = args[j]
@@ -218,6 +225,8 @@ if jq -e '[.etapas.e2e.tipos[]? | strings] | any(. == "ui" or . == "ux")' "$verd
   [ "$ev" = passou ] \
     || deny "no-mistakes: a mudança de $sha é de UI/UX e o veredito não tem evidência visual aprovada (etapas.evidencia, resultado: '${ev:-ausente}'). Capture screenshots (e GIF/vídeo se houver animação) e rode os checks de novo."
   evdir="$common/no-mistakes/evidencias/$sha"
+  # Só o texto da seção, até o próximo título de mesmo nível ou maior.
+  section=$(awk '/^##[[:space:]]+Visual evidence[[:space:]]*$/ {on = 1; next} on && /^#{1,2}[[:space:]]/ {on = 0} on' <<<"$body")
   grep -Eq '^##[[:space:]]+Visual evidence[[:space:]]*$' <<<"$body" \
     || deny "no-mistakes: a mudança de $sha é de UI/UX e o corpo da PR não tem a seção '## Visual evidence' com as imagens."
   n=0; imgs=0
@@ -232,7 +241,10 @@ if jq -e '[.etapas.e2e.tipos[]? | strings] | any(. == "ui" or . == "ux")' "$verd
       *) deny "no-mistakes: evidência '$f' não é imagem (png, jpg, webp, gif) nem vídeo (mp4, webm, mov)." ;;
     esac
     [ -s "$evdir/$f" ] || deny "no-mistakes: a evidência '$f' do veredito de $sha não existe (ou está vazia) em $evdir."
-    grep -Fq -- "$f" <<<"$body" || deny "no-mistakes: a evidência '$f' não aparece no corpo da PR. Embuta cada imagem na seção '## Visual evidence'."
+    # O nome precisa aparecer como fim de caminho de link (/<arquivo> seguido de ?, ), ", espaço ou fim).
+    esc=$(sed 's/[][\.*^$+?(){}|/]/\\&/g' <<<"$f")
+    grep -Eq -- "/${esc}([?)\"[:space:]]|$)" <<<"$section" \
+      || deny "no-mistakes: a evidência '$f' não está linkada na seção '## Visual evidence' do corpo da PR. Embuta cada arquivo lá."
   done < <(jq -r '.etapas.evidencia.arquivos[]? | strings' "$verdict")
   [ "$n" -gt 0 ] || deny "no-mistakes: o veredito de $sha não lista nenhuma evidência em etapas.evidencia.arquivos."
   [ "$imgs" -gt 0 ] || deny "no-mistakes: as evidências de $sha não têm nenhum screenshot; vídeo sozinho não basta."

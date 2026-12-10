@@ -102,23 +102,25 @@ verdict "$sha" aprovado "$e2e_ui" "$ev_ok"
 expect "UI com evidência no veredito e na PR permite" allow "$tmp/app" feat "$corpo"
 expect "corpo da PR sem a seção de evidências nega" deny "$tmp/app" feat "${corpo/Visual evidence/Evidências}"
 expect "corpo da PR sem uma das imagens nega" deny "$tmp/app" feat "${corpo/anima.gif/outra.gif}"
+expect "imagem citada fora da seção nega" deny "$tmp/app" feat "anima.gif"$'\n'"${corpo/anima.gif/outra.gif}"
+expect "nome que só casa como sufixo de outro arquivo nega" deny "$tmp/app" feat "${corpo/anima.gif/nova-anima.gif}"
 expect "conector sem corpo nega" deny "$tmp/app" feat
 verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":[]}'
 expect "evidência sem arquivos nega" deny "$tmp/app" feat "$corpo"
 verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["sumiu.png"]}'
-expect "evidência que não existe na pasta nega" deny "$tmp/app" feat "$corpo sumiu.png"
+expect "evidência que não existe na pasta nega" deny "$tmp/app" feat "$corpo /sumiu.png"
 verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["fluxo.mp4"]}'
-expect "só vídeo, sem screenshot, nega" deny "$tmp/app" feat "$corpo fluxo.mp4"
+expect "só vídeo, sem screenshot, nega" deny "$tmp/app" feat "$corpo /fluxo.mp4"
 verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["../../../../app.txt"]}'
 expect "evidência fora da pasta nega" deny "$tmp/app" feat "$corpo ../../../../app.txt"
 echo txt > "$evdir/notas.txt"
 verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["depois.png","notas.txt"]}'
-expect "evidência que não é imagem nem vídeo nega" deny "$tmp/app" feat "$corpo notas.txt"
+expect "evidência que não é imagem nem vídeo nega" deny "$tmp/app" feat "$corpo /notas.txt"
 : > "$evdir/vazio.png"
 verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["vazio.png"]}'
-expect "evidência vazia nega" deny "$tmp/app" feat "$corpo vazio.png"
+expect "evidência vazia nega" deny "$tmp/app" feat "$corpo /vazio.png"
 verdict "$sha" aprovado '{"resultado":"passou","tipos":["ux"],"testes":["e2e/feat.test.sh"]}' '{"resultado":"passou","arquivos":["depois.png","fluxo.mp4"]}'
-expect "UX com screenshot e vídeo permite" allow "$tmp/app" feat "$corpo fluxo.mp4"
+expect "UX com screenshot e vídeo permite" allow "$tmp/app" feat "${corpo}[vídeo](https://github.com/acme/app/blob/abc/fluxo.mp4)"
 verdict "$sha" aprovado '{"resultado":"passou","tipos":["backend"],"testes":["e2e/feat.test.sh"]}'
 expect "backend não exige evidência" allow "$tmp/app" feat
 
@@ -135,6 +137,9 @@ bash_cmd "gh api --input stdin nega" deny "echo '{}' | gh api repos/acme/app/pul
 bash_cmd "gh api com {owner}/{repo} nega" deny "gh api repos/{owner}/{repo}/pulls -f head=feat"
 bash_cmd "gh api com body de arquivo que não existe nega" deny "gh api repos/acme/app/pulls -f head=feat -F body=@$tmp/nada.md"
 bash_cmd "duas PRs num comando nega" deny "gh api repos/acme/app/pulls -f head=feat; gh api repos/acme/app/pulls -f head=feat"
+bash_cmd "duas PRs em linhas separadas nega" deny "gh api repos/acme/app/pulls -f head=nada"$'\n'"gh api repos/acme/app/pulls -f head=feat"
+bash_cmd "gh pr create nega" deny "gh pr create --head feat --title t --body x"
+bash_cmd "GraphQL createPullRequest nega" deny "gh api graphql -f query='mutation { createPullRequest(input: {}) { clientMutationId } }'"
 bash_cmd "gh api cria PR de branch sem veredito nega" deny "gh api repos/acme/app/pulls -f head=nada -f base=main"
 bash_cmd "gh api cria PR de fork nega" deny "gh api https://api.github.com/repos/acme/app/pulls -f head=outro:feat"
 verdict "$sha" aprovado "$e2e_ui" "$ev_ok"
