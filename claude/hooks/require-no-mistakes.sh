@@ -40,22 +40,24 @@ def out(obj):
     print(json.dumps(obj)); sys.exit(0)
 
 src = sys.argv[1]
-# gh pr create e a mutação GraphQL não passam pelas checagens: nega e indica o caminho conferido.
-if re.search(r"\bgh\s+pr\s+create\b", src) or ("createPullRequest" in src and "graphql" in src):
-    out({"erro": "crie a PR com gh api repos/<owner>/<repo>/pulls (-f head=... -F body=@arquivo); gh pr create e GraphQL não são conferidos"})
+SEP = "();<>|&\n"
+UNCHECKED = ("crie a PR com gh api repos/<owner>/<repo>/pulls (-f head=... -F body=@arquivo); "
+             "gh pr create e GraphQL não são conferidos")
 try:
-    # Quebra de linha separa comandos como ; (o shlex a trataria como espaço).
-    lex = shlex.shlex(src.replace("\n", " ; "), posix=True, punctuation_chars=True)
+    # Barra invertida + quebra de linha continua o comando; quebra de linha fora de aspas
+    # separa comandos como ; (por isso sai de whitespace e entra nos separadores).
+    lex = shlex.shlex(src.replace("\\\n", " "), posix=True, punctuation_chars=SEP)
+    lex.whitespace = " \t\r"
     lex.whitespace_split = True
     toks = list(lex)
 except ValueError:
-    if "gh api" in src and "pulls" in src:
-        out({"erro": "não consegui ler o comando gh api"})
+    if re.search(r"gh\s+(api|pr\s+create)", src) and re.search(r"pulls|create", src, re.I):
+        out({"erro": "não consegui ler o comando gh que pode criar PR"})
     sys.exit(0)
 
 segs, cur = [], []
 for t in toks:
-    if t and all(c in "();<>|&" for c in t):
+    if t and all(c in SEP for c in t):
         segs.append(cur); cur = []
     else:
         cur.append(t)
@@ -67,6 +69,9 @@ VALUE_FLAGS = {"-X", "--method", "-f", "--raw-field", "-F", "--field", "--input"
 found = []
 calls = []
 for seg in segs:
+    for i in range(len(seg) - 2):
+        if seg[i].endswith("gh") and seg[i + 1] == "pr" and seg[i + 2] == "create":
+            out({"erro": UNCHECKED})
     starts = [i for i in range(len(seg) - 1) if seg[i].endswith("gh") and seg[i + 1] == "api"]
     for n, i in enumerate(starts):
         calls.append(seg[i + 2:starts[n + 1]] if n + 1 < len(starts) else seg[i + 2:])
@@ -96,6 +101,8 @@ for args in calls:
         j += 1
     if endpoint is None:
         continue
+    if endpoint.strip("/") == "graphql" and any("createPullRequest" in a for a in args):
+        out({"erro": UNCHECKED})
     m = ENDPOINT.match(endpoint)
     if not m:
         continue
