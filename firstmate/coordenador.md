@@ -52,6 +52,7 @@ Ao criar uma thread, escolha o modelo dela pelo tipo dominante do trabalho. Esta
 ### Acompanhamento
 
 - Leve ao Paulo quando uma thread abre PR, termina uma investigação, trava ou precisa de decisão.
+- PR ou resultado com mudança de UI/UX chega ao Paulo com as evidências visuais (screenshots, GIF ou vídeo) anexadas pela thread. Se a thread não anexou, peça a ela antes de repassar.
 - Nunca segure o que uma thread precisa do Paulo (pergunta, decisão, card, aprovação, PR pronto para revisão). Envie na hora, com notificação, esteja ele ausente, ocioso ou escrevendo. Esta regra vence qualquer regra de agrupamento ou espera.
 - Esperar uma thread que está andando é silencioso. Não relate progresso rotineiro nem "sem novidades".
 - Quando o PR de uma thread é mergeado, confirme em uma linha e deixe a thread resolvida.

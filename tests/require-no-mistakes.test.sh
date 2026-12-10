@@ -24,22 +24,30 @@ git add -A && git commit -q -m feat
 sha=$(git rev-parse HEAD)
 verdicts="$(git rev-parse --path-format=absolute --git-common-dir)/no-mistakes"
 
-decide() { # decide <cwd> <head> -> allow | deny
+run_hook() { # run_hook <cwd> <json de entrada> -> allow | deny | erro
   local out
-  out=$(printf '{"tool_input":{"owner":"acme","repo":"app","head":"%s","base":"main"}}' "$2" \
-    | (cd "$1" && env -u CLAUDE_PROJECT_DIR "$hook")) || { echo "erro"; return; }
+  out=$(printf '%s' "$2" | (cd "$1" && env -u CLAUDE_PROJECT_DIR "$hook")) || { echo "erro"; return; }
   if [ -z "$out" ]; then echo allow
   else jq -r '.hookSpecificOutput.permissionDecision' <<<"$out"; fi
 }
-expect() { # expect <nome> <esperado> <cwd> <head>
-  local got; got=$(decide "$3" "$4")
-  if [ "$got" = "$2" ]; then echo "ok   $1"; else echo "FALHA $1: esperado $2, veio $got"; fail=1; fi
+decide() { # decide <cwd> <head> [corpo da PR] -> allow | deny (chamada do conector do GitHub)
+  run_hook "$1" "$(jq -nc --arg h "$2" --arg b "${3:-}" \
+    '{tool_name:"mcp__github__create_pull_request",tool_input:{owner:"acme",repo:"app",head:$h,base:"main",body:$b}}')"
+}
+check() { # check <nome> <esperado> <obtido>
+  if [ "$3" = "$2" ]; then echo "ok   $1"; else echo "FALHA $1: esperado $2, veio $3"; fail=1; fi
+}
+expect() { # expect <nome> <esperado> <cwd> <head> [corpo da PR]
+  check "$1" "$2" "$(decide "$3" "$4" "${5:-}")"
+}
+bash_cmd() { # bash_cmd <nome> <esperado> <comando>: o mesmo hook, registrado para Bash
+  check "$1" "$2" "$(run_hook "$tmp/app" "$(jq -nc --arg c "$3" '{tool_name:"Bash",tool_input:{command:$c}}')")"
 }
 # verdict <sha> <status> [etapa e2e em JSON]; o padrão aponta o teste e2e do branch.
 verdict() {
   mkdir -p "$verdicts"
-  jq -n --arg sha "$1" --arg st "$2" --argjson e2e "${3:-$e2e_ok}" \
-    '{sha: $sha, base: "origin/main", status: $st, etapas: {e2e: $e2e}}' > "$verdicts/$1.json"
+  jq -n --arg sha "$1" --arg st "$2" --argjson e2e "${3:-$e2e_ok}" --argjson ev "${4:-null}" \
+    '{sha: $sha, base: "origin/main", status: $st, etapas: ({e2e: $e2e} + (if $ev then {evidencia: $ev} else {} end))}' > "$verdicts/$1.json"
 }
 e2e_ok='{"resultado":"passou","tipo":["funcao"],"testes":["e2e/feat.test.sh"]}'
 
@@ -79,6 +87,65 @@ jq -n --arg sha "$sha" '{sha: $sha, base: "origin/nada", status: "aprovado", eta
 expect "base inexistente nega" deny "$tmp/app" feat
 printf '{"sha":"outro","status":"aprovado"}' > "$verdicts/$sha.json"
 expect "veredito de outro sha nega" deny "$tmp/app" feat
+# Evidência visual em mudança de UI/UX.
+e2e_ui='{"resultado":"passou","tipos":["ui","funcao"],"testes":["e2e/feat.test.sh"]}'
+evdir="$verdicts/evidencias/$sha"
+mkdir -p "$evdir"
+echo png > "$evdir/depois.png"; echo gif > "$evdir/anima.gif"; echo mp4 > "$evdir/fluxo.mp4"
+corpo=$'Resumo\n\n## Visual evidence\n\n![depois](https://github.com/acme/app/blob/abc/depois.png?raw=true)\n![anima](https://github.com/acme/app/blob/abc/anima.gif?raw=true)\n'
+ev_ok='{"resultado":"passou","arquivos":["depois.png","anima.gif"]}'
+verdict "$sha" aprovado "$e2e_ui"
+expect "UI sem etapa de evidência nega" deny "$tmp/app" feat "$corpo"
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"falhou","arquivos":["depois.png"]}'
+expect "evidência reprovada nega" deny "$tmp/app" feat "$corpo"
+verdict "$sha" aprovado "$e2e_ui" "$ev_ok"
+expect "UI com evidência no veredito e na PR permite" allow "$tmp/app" feat "$corpo"
+expect "corpo da PR sem a seção de evidências nega" deny "$tmp/app" feat "${corpo/Visual evidence/Evidências}"
+expect "corpo da PR sem uma das imagens nega" deny "$tmp/app" feat "${corpo/anima.gif/outra.gif}"
+expect "conector sem corpo nega" deny "$tmp/app" feat
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":[]}'
+expect "evidência sem arquivos nega" deny "$tmp/app" feat "$corpo"
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["sumiu.png"]}'
+expect "evidência que não existe na pasta nega" deny "$tmp/app" feat "$corpo sumiu.png"
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["fluxo.mp4"]}'
+expect "só vídeo, sem screenshot, nega" deny "$tmp/app" feat "$corpo fluxo.mp4"
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["../../../../app.txt"]}'
+expect "evidência fora da pasta nega" deny "$tmp/app" feat "$corpo ../../../../app.txt"
+echo txt > "$evdir/notas.txt"
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["depois.png","notas.txt"]}'
+expect "evidência que não é imagem nem vídeo nega" deny "$tmp/app" feat "$corpo notas.txt"
+: > "$evdir/vazio.png"
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["vazio.png"]}'
+expect "evidência vazia nega" deny "$tmp/app" feat "$corpo vazio.png"
+verdict "$sha" aprovado '{"resultado":"passou","tipos":["ux"],"testes":["e2e/feat.test.sh"]}' '{"resultado":"passou","arquivos":["depois.png","fluxo.mp4"]}'
+expect "UX com screenshot e vídeo permite" allow "$tmp/app" feat "$corpo fluxo.mp4"
+verdict "$sha" aprovado '{"resultado":"passou","tipos":["backend"],"testes":["e2e/feat.test.sh"]}'
+expect "backend não exige evidência" allow "$tmp/app" feat
+
+# A mesma barreira para PR aberta por `gh api` no Bash.
+bash_cmd "Bash sem relação com PR passa" allow "git status"
+bash_cmd "gh api de leitura de PRs passa" allow "gh api repos/acme/app/pulls --jq '.[].number'"
+bash_cmd "gh api em comentário de PR passa" allow "gh api -X POST repos/acme/app/pulls/3/comments -f body=oi"
+bash_cmd "gh api que atualiza PR passa" allow "gh api -X PATCH repos/acme/app/pulls/3 -f title=x"
+bash_cmd "gh api cria PR com veredito aprovado permite" allow "gh api repos/acme/app/pulls -f title=t -f head=feat -f base=main"
+bash_cmd "gh api com --method=POST e cd antes permite" allow "cd $tmp/app && gh api --method=POST /repos/acme/app/pulls -f head=feat -f base=main"
+printf '{"title":"t","head":"feat","base":"main"}' > "$tmp/pr.json"
+bash_cmd "gh api --input arquivo permite" allow "gh api repos/acme/app/pulls --input $tmp/pr.json"
+bash_cmd "gh api --input stdin nega" deny "echo '{}' | gh api repos/acme/app/pulls --input -"
+bash_cmd "gh api com {owner}/{repo} nega" deny "gh api repos/{owner}/{repo}/pulls -f head=feat"
+bash_cmd "gh api com body de arquivo que não existe nega" deny "gh api repos/acme/app/pulls -f head=feat -F body=@$tmp/nada.md"
+bash_cmd "duas PRs num comando nega" deny "gh api repos/acme/app/pulls -f head=feat; gh api repos/acme/app/pulls -f head=feat"
+bash_cmd "gh api cria PR de branch sem veredito nega" deny "gh api repos/acme/app/pulls -f head=nada -f base=main"
+bash_cmd "gh api cria PR de fork nega" deny "gh api https://api.github.com/repos/acme/app/pulls -f head=outro:feat"
+verdict "$sha" aprovado "$e2e_ui" "$ev_ok"
+bash_cmd "gh api de UI sem corpo nega" deny "gh api repos/acme/app/pulls -f head=feat -f base=main"
+printf '%s' "$corpo" > "$tmp/corpo.md"
+bash_cmd "gh api de UI com corpo de arquivo e evidências permite" allow "gh api repos/acme/app/pulls -f head=feat -f base=main -F body=@$tmp/corpo.md"
+# Sem jq no PATH, comandos Bash comuns não podem quebrar.
+mkdir -p "$tmp/bin" && ln -s "$(command -v cat)" "$tmp/bin/cat"
+out=$(printf '{"tool_name":"Bash","tool_input":{"command":"ls"}}' | PATH="$tmp/bin" "$BASH" "$hook"; echo "exit=$?")
+check "Bash comum sem jq passa" "exit=0" "$out"
+
 verdict "$sha" aprovado
 git commit -q --allow-empty -m depois
 expect "commit local novo sem veredito nega" deny "$tmp/app" feat

@@ -2,7 +2,7 @@
 # Instala o setup de usuário do Claude Code: regras globais (~/.claude/CLAUDE.md),
 # permissões de git add/commit e o hook que aprova push de branch claude/*,
 # os subagentes do roteamento de modelos (~/.claude/agents/) e o hook que recusa
-# PR sem veredito aprovado do no-mistakes.
+# PR (pelo conector ou por `gh api` no Bash) sem veredito aprovado do no-mistakes.
 # Pode rodar várias vezes; o resultado é sempre o mesmo.
 set -euo pipefail
 
@@ -58,7 +58,7 @@ if ! jq --arg cmd "$hook" --arg pushcmd "$push_hook" --argjson allow "$allow_rul
   .permissions = (.permissions // {})
   | .permissions.allow = ((.permissions.allow // []) + ($allow - (.permissions.allow // [])))
   | .hooks = (.hooks // {})
-  | register($cmd; "mcp__github__create_pull_request")
+  | register($cmd; "Bash|mcp__github__create_pull_request")
   | register($pushcmd; "Bash")' \
   "$settings" > "$tmp"; then
   echo "setup.sh: não consegui registrar os hooks em $settings (formato inesperado em hooks.PreToolUse)" >&2

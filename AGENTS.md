@@ -23,15 +23,17 @@ Nunca troque o symlink da raiz por uma cópia do `claude/CLAUDE.md`, nem o contr
 | `setup.sh` | Instalador idempotente. Copia `claude/` para `~/.claude`, registra os hooks em `settings.json` com `jq` e libera `git add` e `git commit`. Um arquivo diferente já existente vira `.bak`. |
 | `claude/CLAUDE.md` | Regras globais de engenharia, incluindo "Model routing". |
 | `claude/agents/` | Subagentes `ui-designer` (Fable 5.2), `architect` (Opus 5.5), `implementer` (Sonnet 5.5) e `Explore` (Sonnet 5.5, substitui o embutido). O modelo fica fixado no frontmatter de cada arquivo. |
-| `claude/hooks/require-no-mistakes.sh` | Hook `PreToolUse` de `mcp__github__create_pull_request`: nega PR sem veredito aprovado (ou `dispensado`, só a pedido explícito do Paulo) do no-mistakes para o commit exato da branch, ou sem a etapa `e2e` válida. |
+| `claude/hooks/require-no-mistakes.sh` | Hook `PreToolUse` de `Bash` e `mcp__github__create_pull_request`: nega PR (pelo conector ou por `gh api` que faz POST em `.../pulls`) sem veredito aprovado (ou `dispensado`, só a pedido explícito do Paulo) do no-mistakes para o commit exato da branch, sem a etapa `e2e` válida, ou, em UI/UX, sem a etapa `evidencia` e a seção `## Visual evidence` no corpo. Qualquer outro comando Bash sai cedo, mesmo sem `jq`. |
 | `claude/hooks/allow-branch-push.sh` | Hook `PreToolUse` de `Bash`: aprova só `git push [-u] origin claude/<branch>` e reescreve com refspec explícito. |
 | `firstmate/coordenador.md` | Regras do coordenador do projeto. Não é instalado: o Paulo cola o arquivo nas instruções de cada projeto e recola quando muda. |
 | `tests/` | `setup_test.sh` e `require-no-mistakes.test.sh`. |
 | `.no-mistakes.yaml` | Comandos de prepare, test e lint para o verificador no-mistakes. |
-| `README.md` | Documentação para pessoas: bootstrap, o que é instalado, roteamento de modelos, regra de e2e. |
+| `README.md` | Documentação para pessoas: bootstrap, o que é instalado, roteamento de modelos, regras de e2e e de evidência visual. |
 
 Os vereditos do no-mistakes são gravados pela skill `no-mistakes-cloud` da conta (não está neste
-repositório) em `<git-common-dir>/no-mistakes/<sha>.json`; o hook só os lê.
+repositório) em `<git-common-dir>/no-mistakes/<sha>.json`, e as evidências visuais em
+`<git-common-dir>/no-mistakes/evidencias/<sha>/`; o hook só os lê. Mudou o formato que o hook exige:
+a skill precisa mudar junto, senão as PRs travam.
 
 ## Regras de mudança
 
