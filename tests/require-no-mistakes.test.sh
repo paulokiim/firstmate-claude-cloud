@@ -92,7 +92,7 @@ e2e_ui='{"resultado":"passou","tipos":["ui","funcao"],"testes":["e2e/feat.test.s
 evdir="$verdicts/evidencias/$sha"
 mkdir -p "$evdir"
 echo png > "$evdir/depois.png"; echo gif > "$evdir/anima.gif"; echo mp4 > "$evdir/fluxo.mp4"
-corpo=$'Resumo\n\n## Visual evidence\n\n![depois](https://github.com/acme/app/blob/abc/depois.png?raw=true)\n![anima](https://github.com/acme/app/blob/abc/anima.gif?raw=true)\n'
+corpo=$'Resumo com `código` e $(exemplo)\n\n## Visual evidence\n\n![depois](https://github.com/acme/app/blob/abc/depois.png?raw=true)\n![anima](https://github.com/acme/app/blob/abc/anima.gif?raw=true)\n'
 ev_ok='{"resultado":"passou","arquivos":["depois.png","anima.gif"]}'
 verdict "$sha" aprovado "$e2e_ui"
 expect "UI sem etapa de evidência nega" deny "$tmp/app" feat "$corpo"
@@ -153,7 +153,8 @@ bash_cmd "gh api cria PR de branch sem veredito nega" deny "gh api repos/acme/ap
 bash_cmd "gh api cria PR de fork nega" deny "gh api https://api.github.com/repos/acme/app/pulls -f head=outro:feat"
 verdict "$sha" aprovado "$e2e_ui" "$ev_ok"
 bash_cmd "gh api de UI sem corpo nega" deny "gh api repos/acme/app/pulls -f head=feat -f base=main"
-bash_cmd "gh api de UI com corpo inline de várias linhas permite" allow "gh api repos/acme/app/pulls -f head=feat -f base=main -f body=\"$corpo\""
+bash_cmd "gh api de UI com corpo inline de várias linhas permite" allow "gh api repos/acme/app/pulls -f head=feat -f base=main -f body=\"${corpo/ e \$(exemplo)/}\""
+bash_cmd "gh api de UI com corpo em \$(cat heredoc) nega" deny "gh api repos/acme/app/pulls -f head=feat -f base=main -f body=\"\$(cat <<'EOF'"$'\n'"$corpo"$'\n'"EOF"$'\n'")\""
 printf '%s' "$corpo" > "$tmp/corpo.md"
 bash_cmd "corpo reescrito no mesmo comando nega" deny "printf x > $tmp/corpo.md && gh api repos/acme/app/pulls -f head=feat -F body=@$tmp/corpo.md"
 bash_cmd "corpo com caminho relativo nega" deny "cd $tmp && gh api repos/acme/app/pulls -f head=feat -F body=@corpo.md"

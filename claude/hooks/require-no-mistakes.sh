@@ -157,8 +157,11 @@ for args in calls:
             except OSError as e:
                 out({"erro": f"não consegui ler {path} de -F {k}=@: {e}"})
         data[k] = v
-    found.append({"owner": owner, "repo": repo,
-                  "head": str(data.get("head") or ""), "body": str(data.get("body") or "")})
+    body = str(data.get("body") or "")
+    inline = "body" in fields and not (fields["body"][0] and fields["body"][1].startswith("@"))
+    found.append({"owner": owner, "repo": repo, "head": str(data.get("head") or ""), "body": body,
+                  # Corpo inline com $(...): o texto real só existe quando o shell roda o comando.
+                  "dinamico": inline and "$(" in body})
 
 if len(found) > 1:
     out({"erro": "crie uma PR por comando"})
@@ -173,7 +176,9 @@ PY
   repo=$(jq -r '.repo' <<<"$pr")
   head=$(jq -r '.head' <<<"$pr")
   body=$(jq -r '.body' <<<"$pr")
+  dinamico=$(jq -r '.dinamico' <<<"$pr")
 else
+  dinamico=false
   owner=$(jq -r '.tool_input.owner // empty' <<<"$input")
   repo=$(jq -r '.tool_input.repo // empty' <<<"$input")
   head=$(jq -r '.tool_input.head // empty' <<<"$input")
@@ -256,10 +261,13 @@ if jq -e '[.etapas.e2e.tipos[]? | strings] | any(. == "ui" or . == "ux")' "$verd
   [ "$ev" = passou ] \
     || deny "no-mistakes: a mudança de $sha é de UI/UX e o veredito não tem evidência visual aprovada (etapas.evidencia, resultado: '${ev:-ausente}'). Capture screenshots (e GIF/vídeo se houver animação) e rode os checks de novo."
   evdir="$common/no-mistakes/evidencias/$sha"
+  como="Escreva o corpo num arquivo de caminho absoluto num comando anterior e passe -F body=@/caminho."
+  [ "$dinamico" != true ] \
+    || deny "no-mistakes: a mudança de $sha é de UI/UX e o corpo da PR vem de \$(...), que o hook não consegue conferir. $como"
   # Só o texto da seção, até o próximo título de mesmo nível ou maior.
   section=$(awk '/^##[[:space:]]+Visual evidence[[:space:]]*$/ {on = 1; next} on && /^#{1,2}[[:space:]]/ {on = 0} on' <<<"$body")
   grep -Eq '^##[[:space:]]+Visual evidence[[:space:]]*$' <<<"$body" \
-    || deny "no-mistakes: a mudança de $sha é de UI/UX e o corpo da PR não tem a seção '## Visual evidence' com as imagens."
+    || deny "no-mistakes: a mudança de $sha é de UI/UX e o corpo da PR não tem a seção '## Visual evidence' com as imagens. $como"
   n=0; imgs=0
   while IFS= read -r f; do
     [ -n "$f" ] || continue
@@ -275,7 +283,7 @@ if jq -e '[.etapas.e2e.tipos[]? | strings] | any(. == "ui" or . == "ux")' "$verd
     # O nome precisa aparecer como fim de caminho de link (/<arquivo> seguido de ?, ), ", espaço ou fim).
     esc=$(sed 's/[][\.*^$+?(){}|/]/\\&/g' <<<"$f")
     grep -Eq -- "/${esc}([?)\"[:space:]]|$)" <<<"$section" \
-      || deny "no-mistakes: a evidência '$f' não está linkada na seção '## Visual evidence' do corpo da PR. Embuta cada arquivo lá."
+      || deny "no-mistakes: a evidência '$f' não está linkada na seção '## Visual evidence' do corpo da PR. Embuta cada arquivo lá. $como"
   done < <(jq -r '.etapas.evidencia.arquivos[]? | strings' "$verdict")
   [ "$n" -gt 0 ] || deny "no-mistakes: o veredito de $sha não lista nenhuma evidência em etapas.evidencia.arquivos."
   [ "$imgs" -gt 0 ] || deny "no-mistakes: as evidências de $sha não têm nenhum screenshot; vídeo sozinho não basta."
