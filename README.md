@@ -34,7 +34,7 @@ Toda mudança de UI ou UX chega com prova visual que o Paulo vê sem rodar nada:
 | PR | seção `## Visual evidence` com cada arquivo embutido; os arquivos ficam num branch órfão `claude/evidence/<branch>` do mesmo repositório, linkados pelo SHA |
 | Thread | os mesmos arquivos anexados na resposta ao Paulo; o coordenador repassa junto com a PR |
 | Hook | recusa a PR de UI/UX sem `etapas.evidencia` `passou`, com arquivo ausente, vazio ou que não é imagem/vídeo, sem nenhum screenshot, ou com arquivo que não está linkado dentro da seção `## Visual evidence` |
-| Hook (checagem própria do diff) | recusa a PR cujo diff toca arquivo de tela (`tsx`, `jsx`, `css`, `scss`, `html`, `vue`, `svelte`, fora de testes e e2e) quando o veredito não declara `ui` ou `ux` em `etapas.e2e.tipos`: o rótulo do verificador não é a única barreira |
+| Hook (checagem própria do diff) | recusa a PR cujo diff toca arquivo de tela (`tsx`, `jsx`, `css`, `scss`, `sass`, `less`, `html`, `vue`, `svelte`, fora de testes e e2e) quando o veredito não declara `ui` ou `ux` em `etapas.e2e.tipos`: o rótulo do verificador não é a única barreira |
 
 ## Roteamento de modelos
 

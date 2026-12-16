@@ -253,18 +253,18 @@ case "$e2e" in
 esac
 
 # O verificador classifica a mudança em etapas.e2e.tipos, mas essa classificação não pode
-# ser a única barreira: se o diff toca arquivos de tela (tsx, jsx, css, html, vue, svelte)
+# ser a única barreira: se o diff toca arquivos de tela (tsx, jsx, css, scss, sass, less, html, vue, svelte)
 # e o veredito não declara ui ou ux, a PR é negada, para a evidência visual não depender
 # de o verificador ter rotulado certo. Testes e arquivos de e2e não contam como tela.
 base=$(jq -r '.base // empty' "$verdict")
-if [ -n "$base" ] && mb=$(git -C "$repo_dir" merge-base "$base" "$sha" 2>/dev/null); then
-  ui_files=$(git -C "$repo_dir" -c core.quotePath=false diff --name-only --no-renames "$mb" "$sha" \
-    | grep -Ei '\.(tsx|jsx|css|scss|sass|less|html|vue|svelte)$' \
-    | grep -Eiv '(\.test\.|\.spec\.|\.e2e\.|(^|/)(e2e|tests?|__tests__)/)' || true)
-  if [ -n "$ui_files" ] \
-    && ! jq -e '[.etapas.e2e.tipos[]? | strings] | any(. == "ui" or . == "ux")' "$verdict" >/dev/null 2>&1; then
-    deny "no-mistakes: a mudança de $sha altera arquivos de tela ($(head -n1 <<<"$ui_files")) mas o veredito não declara tipo ui ou ux em etapas.e2e.tipos, então não exige evidência visual. Classifique a mudança como ui/ux e anexe as evidências, ou rode os checks de novo."
-  fi
+{ [ -n "$base" ] && mb=$(git -C "$repo_dir" merge-base "$base" "$sha" 2>/dev/null); } \
+  || deny "no-mistakes: não consegui resolver a base '$base' do veredito de $sha para conferir se o diff toca arquivos de tela. Rode os checks de novo."
+ui_files=$(git -C "$repo_dir" -c core.quotePath=false diff --name-only --no-renames "$mb" "$sha" \
+  | grep -Ei '\.(tsx|jsx|css|scss|sass|less|html|vue|svelte)$' \
+  | grep -Eiv '(\.test\.|\.spec\.|\.e2e\.|(^|/)(e2e|tests?|__tests__)/)' || true)
+if [ -n "$ui_files" ] \
+  && ! jq -e '[.etapas.e2e.tipos[]? | strings] | any(. == "ui" or . == "ux")' "$verdict" >/dev/null 2>&1; then
+  deny "no-mistakes: a mudança de $sha altera arquivos de tela ($(head -n1 <<<"$ui_files")) mas o veredito não declara tipo ui ou ux em etapas.e2e.tipos, então não exige evidência visual. Classifique a mudança como ui/ux e anexe as evidências, ou rode os checks de novo."
 fi
 
 # Mudança de UI ou UX precisa de evidência visual (regra do ~/.claude/CLAUDE.md): o

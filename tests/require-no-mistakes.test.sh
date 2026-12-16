@@ -191,4 +191,12 @@ sha=$(git rev-parse HEAD)
 verdict "$sha" aprovado '{"resultado":"passou","tipos":["funcao"],"testes":["e2e/feat.test.sh"]}'
 expect "diff só com .test.tsx não conta como tela" allow "$tmp/app" feat-ui
 
+sha=$(git rev-parse HEAD)
+git checkout -q -b feat-ui2 feat-ui && echo tela > src/Outra.scss && git add -A && git commit -q -m scss && git push -q origin feat-ui2
+sha=$(git rev-parse HEAD)
+jq -n --arg sha "$sha" '{sha: $sha, status: "aprovado", etapas: {e2e: {resultado: "nao-aplicavel", detalhe: "x"}}}' > "$verdicts/$sha.json"
+expect "diff com .scss e veredito sem base nega" deny "$tmp/app" feat-ui2
+jq -n --arg sha "$sha" '{sha: $sha, base: "origin/nada", status: "aprovado", etapas: {e2e: {resultado: "nao-aplicavel", detalhe: "x"}}}' > "$verdicts/$sha.json"
+expect "diff com .scss e base inexistente nega" deny "$tmp/app" feat-ui2
+
 exit $fail
