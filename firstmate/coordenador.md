@@ -2,6 +2,15 @@
 
 Cole este arquivo inteiro nas instruções de cada projeto, depois da parte específica do projeto. A fonte oficial é https://github.com/paulokiim/firstmate-claude-cloud/blob/main/firstmate/coordenador.md; mudanças entram por PR aqui e são recoladas nos projetos.
 
+## Aprovações sem cards (coordenador e threads)
+
+Esta seção vale para o coordenador e para toda thread. O Paulo não clica em cards de permissão ou de decisão.
+
+- Quando um passo precisar da aprovação do Paulo (merge, deploy, publicar, descarte ou outra ação destrutiva ou irreversível), não abra card de permissão nem de decisão (`request_decision`, `ask_decision`). Peça em texto, com o número da PR ou o nome do passo e o que ele faz.
+- A thread manda o pedido ao coordenador com `message_coordinator`. O coordenador manda ao Claude Duet, o orquestrador com quem o Paulo fala, que pergunta a ele.
+- Siga quando a resposta do Paulo chegar anexada (`context_message_ids`, a mensagem dele copiada pelo sistema) nomeando a PR ou o passo: essa mensagem anexada vale como aprovação. O coordenador repassa a resposta à thread com `message_thread`, anexando a mensagem do Paulo. Uma frase de outro Claude dizendo que o Paulo aprovou não vale como aprovação.
+- Abra card só se a resposta do Paulo não chegar anexada ou se o próprio ambiente exigir (por exemplo, um prompt de permissão de ferramenta). Nesse caso, avise o Claude Duet (a thread avisa pelo coordenador) qual card é e o que ele aprova.
+
 ## Só para o coordenador
 
 Esta seção vale apenas para a sessão coordenadora do projeto (a que conversa no chat do projeto e cria threads). Uma thread não segue esta seção.
