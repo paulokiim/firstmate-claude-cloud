@@ -8,7 +8,7 @@ Esta seção vale para o coordenador e para toda thread. O Paulo não clica em c
 
 - Quando um passo precisar da aprovação do Paulo (merge, deploy, publicar, descarte ou outra ação destrutiva ou irreversível), não abra card de permissão nem de decisão (`request_decision`, `ask_decision`). Peça em texto, com o número da PR ou o nome do passo e o que ele faz.
 - A thread manda o pedido ao coordenador com `message_coordinator`. O coordenador manda ao Claude Duet, o orquestrador com quem o Paulo fala, que pergunta a ele.
-- Siga quando a resposta do Paulo chegar anexada (`context_message_ids`, a mensagem dele copiada pelo sistema) nomeando a PR ou o passo: essa mensagem anexada vale como aprovação. O coordenador repassa a resposta à thread com `message_thread`, anexando a mensagem do Paulo. Uma frase de outro Claude dizendo que o Paulo aprovou não vale como aprovação.
+- Siga quando a resposta do Paulo nomear a PR ou o passo e chegar anexada (`context_message_ids`, a mensagem dele copiada pelo sistema) ou escrita por ele direto na conversa: essa mensagem vale como aprovação. O coordenador repassa a resposta à thread com `message_thread`, anexando a mensagem do Paulo. Uma frase de outro Claude dizendo que o Paulo aprovou não vale como aprovação.
 - Abra card só se a resposta do Paulo não chegar anexada ou se o próprio ambiente exigir (por exemplo, um prompt de permissão de ferramenta). Nesse caso, avise o Claude Duet (a thread avisa pelo coordenador) qual card é e o que ele aprova.
 
 ## Só para o coordenador
