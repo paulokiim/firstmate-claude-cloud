@@ -10,7 +10,7 @@ Setup de usuário do Claude Code para os ambientes de nuvem (claude.ai/code). To
 
 As regras de orquestração ficam nas instruções de cada projeto. A versão oficial das regras do coordenador está em [firstmate/coordenador.md](firstmate/coordenador.md): cole o arquivo inteiro nas instruções de cada projeto, depois da parte específica do projeto, e recole quando ele mudar.
 
-Aprovações (merge, deploy, publicar) nunca são pedidas por card de permissão ou de decisão: o pedido vai em texto, com o número da PR ou o nome do passo, e só vale a resposta do próprio Paulo chegando anexada. A regra está no [claude/CLAUDE.md](claude/CLAUDE.md), para toda sessão, e no [firstmate/coordenador.md](firstmate/coordenador.md), com o caminho thread, coordenador e Claude Duet.
+Aprovações (merge, deploy, publicar) não são pedidas por card de permissão ou de decisão: o pedido vai em texto, com o número da PR ou o nome do passo, e só vale a resposta do próprio Paulo chegando anexada. Card fica só como último recurso, quando a resposta não chega anexada ou o ambiente exige. A regra está no [claude/CLAUDE.md](claude/CLAUDE.md), para toda sessão, e no [firstmate/coordenador.md](firstmate/coordenador.md), com o caminho thread, coordenador e Claude Duet.
 
 ## Teste end-to-end obrigatório
 
