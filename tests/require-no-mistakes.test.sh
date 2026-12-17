@@ -174,4 +174,29 @@ git clone -q https://github.com/acme/app "$tmp/outro" && (cd "$tmp/outro" && git
 expect "remoto à frente do local nega, mesmo com origin/feat velho" deny "$tmp/app" feat
 expect "branch inexistente nega" deny "$tmp/app" nada
 
+# Diff com arquivo de tela, veredito sem tipo ui/ux: o hook não confia só no rótulo.
+git checkout -q -b feat-ui feat
+mkdir -p src && echo tela > src/Tela.tsx && echo teste > src/Tela.test.tsx
+git add -A && git commit -q -m tela && git push -q origin feat-ui
+sha=$(git rev-parse HEAD); evdir="$verdicts/evidencias/$sha"
+mkdir -p "$evdir" && echo png > "$evdir/depois.png"
+verdict "$sha" aprovado '{"resultado":"passou","tipos":["backend"],"testes":["e2e/feat.test.sh"]}'
+expect "diff com .tsx e veredito sem tipo ui nega" deny "$tmp/app" feat-ui
+verdict "$sha" aprovado '{"resultado":"nao-aplicavel","detalhe":"só docs"}'
+expect "diff com .tsx e e2e não aplicável nega" deny "$tmp/app" feat-ui
+verdict "$sha" aprovado "$e2e_ui" '{"resultado":"passou","arquivos":["depois.png"]}'
+expect "diff com .tsx e veredito ui com evidência permite" allow "$tmp/app" feat-ui "$corpo"
+git rm -q src/Tela.tsx && git commit -q -m "só teste de tela" && git push -q origin feat-ui
+sha=$(git rev-parse HEAD)
+verdict "$sha" aprovado '{"resultado":"passou","tipos":["funcao"],"testes":["e2e/feat.test.sh"]}'
+expect "diff só com .test.tsx não conta como tela" allow "$tmp/app" feat-ui
+
+sha=$(git rev-parse HEAD)
+git checkout -q -b feat-ui2 feat-ui && echo tela > src/Outra.scss && git add -A && git commit -q -m scss && git push -q origin feat-ui2
+sha=$(git rev-parse HEAD)
+jq -n --arg sha "$sha" '{sha: $sha, status: "aprovado", etapas: {e2e: {resultado: "nao-aplicavel", detalhe: "x"}}}' > "$verdicts/$sha.json"
+expect "diff com .scss e veredito sem base nega" deny "$tmp/app" feat-ui2
+jq -n --arg sha "$sha" '{sha: $sha, base: "origin/nada", status: "aprovado", etapas: {e2e: {resultado: "nao-aplicavel", detalhe: "x"}}}' > "$verdicts/$sha.json"
+expect "diff com .scss e base inexistente nega" deny "$tmp/app" feat-ui2
+
 exit $fail
