@@ -43,10 +43,10 @@ Toda mudança de UI ou UX chega com prova visual que o Paulo vê sem rodar nada:
 | Tarefa | Modelo | Thread (coordenador) | Subagente |
 | --- | --- | --- | --- |
 | UI/UX: telas, fluxos, mockups | Fable 5.2 | design de telas | `ui-designer` |
-| Arquitetura e design, planos | Opus 5.5 | investigação que termina em plano | `architect` |
-| Implementação | Sonnet 5.5 | entrega (termina em PR) | `implementer` |
-| Exploração | Sonnet 5.5 | investigação factual | `Explore` (substitui o embutido, que usa Haiku) |
-| Qualquer outra coisa | Opus 5.5 | mista ou em dúvida | todo outro subagente recebe `model: opus` |
+| Arquitetura e design, planos | Opus 5.6 | investigação que termina em plano | `architect` |
+| Implementação | Sonnet 5.6 | entrega (termina em PR) | `implementer` |
+| Exploração | Sonnet 5.6 | investigação factual | `Explore` (substitui o embutido, que usa Haiku) |
+| Qualquer outra coisa | Opus 5.6 | mista ou em dúvida | todo outro subagente recebe `model: opus` |
 
 São duas camadas. O coordenador escolhe o modelo da thread inteira pelo tipo dominante do trabalho ([firstmate/coordenador.md](firstmate/coordenador.md)). Dentro de qualquer sessão, uma fase de outro tipo vai para o subagente da tabela, que tem o modelo fixado no próprio arquivo, seguindo a seção "Model routing" do [claude/CLAUDE.md](claude/CLAUDE.md).
 

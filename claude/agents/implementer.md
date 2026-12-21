@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implementation on Sonnet 5.5. Use to write code and tests for a change whose approach is already decided, fix an understood bug, or address review findings.
+description: Implementation on Sonnet 5.6. Use to write code and tests for a change whose approach is already decided, fix an understood bug, or address review findings.
 model: sonnet
 ---
 

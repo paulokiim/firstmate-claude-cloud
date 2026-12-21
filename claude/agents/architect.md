@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Architecture and design on Opus 5.5. Use for system design, choosing between approaches, and writing implementation plans before code is written.
+description: Architecture and design on Opus 5.6. Use for system design, choosing between approaches, and writing implementation plans before code is written.
 model: opus
 ---
 

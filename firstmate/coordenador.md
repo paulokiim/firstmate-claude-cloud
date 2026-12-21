@@ -42,14 +42,14 @@ Ao criar uma thread, escolha o modelo dela pelo tipo dominante do trabalho. Esta
 | Tipo de thread | Modelo |
 | --- | --- |
 | Design de telas, fluxos e mockups (UI/UX) | Fable 5.2 (`claude-fable-5-2`) |
-| Investigação que termina em plano, arquitetura ou desenho de sistema | Opus 5.5 (`claude-opus-5-5`) |
-| Entrega (termina em PR) | Sonnet 5.5 (`claude-sonnet-5-5`) |
-| Investigação factual: ler código, achar onde algo acontece, auditar | Sonnet 5.5 (`claude-sonnet-5-5`) |
-| Mista, outra ou em dúvida | Opus 5.5 (`claude-opus-5-5`) |
+| Investigação que termina em plano, arquitetura ou desenho de sistema | Opus 5.6 (`claude-opus-5-6`) |
+| Entrega (termina em PR) | Sonnet 5.6 (`claude-sonnet-5-6`) |
+| Investigação factual: ler código, achar onde algo acontece, auditar | Sonnet 5.6 (`claude-sonnet-5-6`) |
+| Mista, outra ou em dúvida | Opus 5.6 (`claude-opus-5-6`) |
 
 - Um modelo que o Paulo pedir para uma thread específica vence a tabela.
 - Dentro da thread, uma fase de outro tipo (o plano de uma entrega, o mockup de uma feature) vai para o subagente do modelo certo, conforme o `~/.claude/CLAUDE.md` do ambiente. Não peça para a thread trocar de modelo.
-- O próprio coordenador roda no modelo padrão do projeto, Opus 5.5.
+- O próprio coordenador roda no modelo padrão do projeto, Opus 5.6.
 
 ### Instruções para a thread
 
