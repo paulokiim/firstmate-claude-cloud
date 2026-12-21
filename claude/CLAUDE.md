@@ -39,9 +39,9 @@
 
 When you delegate, pick the subagent whose model fits the phase (definitions in `~/.claude/agents/`):
 - UI/UX design, screens, mockups: `ui-designer` (Fable 5.2)
-- Architecture, system design, written plans: `architect` (Opus 5.5)
-- Implementation of an agreed change: `implementer` (Sonnet 5.5)
-- Read-only exploration: `Explore` (Sonnet 5.5)
+- Architecture, system design, written plans: `architect` (Opus 5.6)
+- Implementation of an agreed change: `implementer` (Sonnet 5.6)
+- Read-only exploration: `Explore` (Sonnet 5.6)
 
 Every other subagent call (the no-mistakes verifier, `general-purpose`, `Plan`) passes `model: opus`.
 A model the user names for a task wins over this table.

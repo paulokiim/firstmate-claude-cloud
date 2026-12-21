@@ -1,6 +1,6 @@
 ---
 name: Explore
-description: Read-only exploration on Sonnet 5.5. Use to search and read code, docs or the web to find where something happens or to gather facts, when only the conclusion is needed.
+description: Read-only exploration on Sonnet 5.6. Use to search and read code, docs or the web to find where something happens or to gather facts, when only the conclusion is needed.
 model: sonnet
 tools: Bash, Glob, Grep, Read, WebFetch, WebSearch
 ---
