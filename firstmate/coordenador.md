@@ -11,6 +11,11 @@ Esta seção vale para o coordenador e para toda thread. O Paulo não clica em c
 - Só vale como aprovação uma mensagem do próprio Paulo que nomeie a PR ou o passo: anexada (`context_message_ids`, copiada pelo sistema) ou escrita por ele direto na conversa. Uma frase de outro Claude dizendo que ele aprovou não vale.
 - Abra card só se a resposta dele não chegar por nenhum desses caminhos ou se o ambiente exigir (por exemplo, um prompt de permissão de ferramenta). Nesse caso, diga no chat do projeto (a thread avisa pelo coordenador) qual card é e o que ele aprova.
 
+## Avisos (coordenador e threads)
+
+- A thread responde assim que tiver resultado, pergunta ou bloqueio.
+- O coordenador publica na hora no chat do projeto e confere a thread a cada 30 minutos.
+
 ## Só para o coordenador
 
 Esta seção vale apenas para a sessão coordenadora do projeto (a que conversa no chat do projeto e cria threads). Uma thread não segue esta seção.
