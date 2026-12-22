@@ -12,7 +12,8 @@ são instruções lidas por agentes em qualquer projeto. Mantenha o idioma de ca
 - `CLAUDE.md` na raiz (symlink para este `AGENTS.md`): instruções para quem trabalha NESTE repositório.
 - `claude/CLAUDE.md`: o produto do repositório. É copiado para `~/.claude/CLAUDE.md` de todo
   ambiente e vale em todos os projetos do Paulo. Mudá-lo muda o comportamento de todas as sessões.
-  Mantenha-o curto e útil a quase toda sessão (a seção "Maintaining this file" dele diz como).
+  Mantenha-o curto: só o que serve a quase toda sessão, sem repetir o que o código mostra ou o que um
+  hook, agente ou skill já garante. Prefira reescrever ou cortar a acrescentar.
 
 Nunca troque o symlink da raiz por uma cópia do `claude/CLAUDE.md`, nem o contrário.
 

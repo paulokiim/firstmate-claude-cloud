@@ -89,6 +89,7 @@ for bad in "git push origin claude/x:main" "git push origin claude/x:claude/outr
 done
 grep -q "pre-authorized, permanently" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a autorização de commit/push"
 grep -q "however many rounds" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem a regra de rodar o no-mistakes de novo"
+grep -q "report the others as follow-ups" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem o limite de corrigir só o que a mudança toca"
 
 # Sem settings.json prévio também funciona.
 mk; home2="${tmpdirs[-1]}"
