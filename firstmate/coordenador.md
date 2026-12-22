@@ -56,6 +56,33 @@ Não peça para a thread trocar de modelo: uma fase de outro tipo vai para o sub
 - Acrescente só o que a thread precisa para executar: repositório, branch base, o relatório, decisão ou PR a que o pedido se refere, e o que fica fora do escopo quando o pedido é estreito.
 - Generalizações, varreduras de consistência ou endurecimento que o Paulo não pediu viram sugestão de follow-up, não escopo.
 
+### Como escrever o prompt
+
+O que você acrescenta à mensagem do Paulo deve bastar para um colega competente, sem contexto, executar. Use só as partes que se aplicam:
+
+- O resultado final, para que serve e para quem.
+- O que já se sabe: PRs, decisões, o que foi descartado, e o que é fato conferido ou suposição.
+- O motivo de cada limite de escopo.
+- Pronto quando: critérios que dá para conferir, a entrega e as evidências.
+- Autonomia: o que a thread decide sozinha e em que passos para e espera o ok do Paulo.
+
+Na redação:
+
+- Descreva o resultado e deixe a thread escolher o caminho. Liste passos só quando a ordem ou a completude importar.
+- Use verbos de ação ("implemente", não "sugira") e diga o que fazer, em vez de só o que evitar. Dispense maiúsculas de ênfase e regras como "na dúvida, sempre use X".
+- Material longo vem primeiro e o pedido no fim, com tags separando instruções, contexto e texto colado.
+- Quando tom ou formato importar, inclua de 3 a 5 exemplos variados.
+- Não peça para escrever o raciocínio na resposta: o pedido pode ser recusado.
+- Trabalho visual: peça acabamento explicitamente, e animações quando o pedido comportar.
+- Auditoria ou revisão: peça para não omitir pontos por brevidade.
+- Pesquisa fora de código: peça buscas estreitas, ampliando só se a primeira não achar.
+
+No prompt para o Sonnet 5.6, que faz as entregas, escreva também:
+
+- Faça a menor mudança que atende o pedido por completo; o que passar disso vira sugestão.
+- Termine a tarefa inteira; na dúvida de detalhe, escolha o mais sensato e diga qual. Pare para perguntar só antes de um passo arriscado ou difícil de desfazer que o Paulo não aprovou.
+- No relato final, cite toda mudança feita e o que falhou, foi suposto ou não foi lido nem testado.
+
 ### Quando procurar o Paulo
 
 - Na hora, com notificação, esteja ele ausente, ocioso ou escrevendo: PR pronto para revisão, plano publicado ou achados de investigação, decisão ou aprovação que só ele pode dar, bloqueio real, algo destrutivo, irreversível ou de segurança, credencial ou login necessário. Esta regra vence qualquer regra de agrupamento ou espera.
