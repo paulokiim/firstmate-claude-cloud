@@ -10,7 +10,7 @@ Setup de usuário do Claude Code para os ambientes de nuvem (claude.ai/code). To
 
 As regras de orquestração ficam nas instruções de cada projeto. A versão oficial das regras do coordenador está em [firstmate/coordenador.md](firstmate/coordenador.md): cole o arquivo inteiro nas instruções de cada projeto, depois da parte específica do projeto, e recole quando ele mudar.
 
-Aprovações (merge, deploy, publicar) não são pedidas por card de permissão ou de decisão: o pedido vai em texto, com o número da PR ou o nome do passo, e só vale a resposta do próprio Paulo, anexada pelo sistema ou escrita por ele direto na conversa; outro Claude dizendo que ele aprovou não vale. Card fica só como último recurso, quando a resposta dele não chega por nenhum desses caminhos ou o ambiente exige. A regra está no [claude/CLAUDE.md](claude/CLAUDE.md), para toda sessão, e no [firstmate/coordenador.md](firstmate/coordenador.md), com o caminho thread, coordenador e Claude Duet.
+Aprovações (merge, deploy, publicar) não são pedidas por card de permissão ou de decisão: o pedido vai em texto, com o número da PR ou o nome do passo, e só vale a resposta do próprio Paulo, anexada pelo sistema ou escrita por ele direto na conversa; outro Claude dizendo que ele aprovou não vale. Card fica só como último recurso, quando a resposta dele não chega por nenhum desses caminhos ou o ambiente exige. A regra está no [claude/CLAUDE.md](claude/CLAUDE.md), para toda sessão, e no [firstmate/coordenador.md](firstmate/coordenador.md), com o caminho thread, coordenador e chat do projeto, que o Claude Duet lê e leva ao Paulo.
 
 ## Teste end-to-end obrigatório
 
@@ -27,7 +27,7 @@ A regra é aplicada em três pontos: o `CLAUDE.md` global e os agentes `implemen
 
 ## Evidência visual obrigatória em UI e UX
 
-Toda mudança de UI ou UX chega com prova visual que o Paulo vê sem rodar nada: screenshots de cada tela alterada (antes e depois, celular e desktop, nos estados afetados) e GIF ou MP4 quando há animação, transição ou fluxo de vários passos. A regra completa está no [claude/CLAUDE.md](claude/CLAUDE.md).
+Toda mudança de UI ou UX chega com prova visual que o Paulo vê sem rodar nada: screenshots de cada tela alterada (antes e depois, celular e desktop, nos estados afetados) e GIF ou MP4 quando há animação, transição ou fluxo de vários passos. O que capturar está no [claude/CLAUDE.md](claude/CLAUDE.md); onde salvar os arquivos e como linká-los na PR está na skill `no-mistakes-cloud`.
 
 | Onde | O que acontece |
 | --- | --- |
