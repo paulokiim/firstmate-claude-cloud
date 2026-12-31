@@ -3,6 +3,7 @@
 # permissões de git add/commit e o hook que aprova push de branch claude/*,
 # os subagentes do roteamento de modelos (~/.claude/agents/) e o hook que recusa
 # PR (pelo conector ou por `gh api` no Bash) sem veredito aprovado do no-mistakes.
+# Instala também o Codex CLI; o login fica para cada sessão.
 # Pode rodar várias vezes; o resultado é sempre o mesmo.
 set -euo pipefail
 
@@ -67,3 +68,21 @@ fi
 mv "$tmp" "$settings"
 
 echo "setup.sh: CLAUDE.md, agentes e hook do no-mistakes e hook de push de branch claude/* instalados em $claude_dir"
+
+# Codex CLI, usado pelo plugin openai/codex-plugin-cc e direto pelo shell. O plugin não é instalado
+# aqui: ele vem da conta claude.ai, e uma segunda cópia esconderia a da conta. O login fica para
+# cada sessão. Uma falha só avisa (a sessão precisa subir mesmo sem o Codex), e o tempo é limitado
+# para o setup caber nos ~5 minutos da nuvem.
+limited() {
+  local secs="$1"
+  shift
+  if command -v timeout >/dev/null; then timeout -k 10 "$secs" "$@" </dev/null; else "$@" </dev/null; fi
+}
+# `codex --version` e não `command -v`: uma instalação interrompida deixa o comando quebrado.
+if limited 20 codex --version >/dev/null 2>&1; then
+  echo "setup.sh: Codex CLI já instalado"
+elif limited 180 npm install -g --no-audit --no-fund @openai/codex; then
+  echo "setup.sh: Codex CLI instalado"
+else
+  echo "setup.sh: aviso: não instalei o Codex CLI; na sessão, rode: npm install -g @openai/codex" >&2
+fi
