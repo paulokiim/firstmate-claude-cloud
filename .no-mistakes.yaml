@@ -7,7 +7,8 @@ test:
   instructions: |
     Os dois testes rodam sem rede e sem GitHub, cada um num diretório
     temporário. setup_test.sh usa um $HOME temporário; nunca rode o
-    setup.sh com o $HOME real durante a validação.
+    setup.sh com o $HOME real durante a validação. Mudança na instalação
+    do Codex roda também bash tests/codex_e2e_test.sh, que precisa de rede.
 document:
   instructions: |
     O README documenta a linha de bootstrap, o que é instalado e como

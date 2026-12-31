@@ -10,6 +10,22 @@ cleanup() { [ "${#tmpdirs[@]}" -eq 0 ] || rm -rf "${tmpdirs[@]}"; }
 trap cleanup EXIT
 mk() { tmpdirs+=("$(mktemp -d)"); }
 mk; home="${tmpdirs[-1]}"
+# Sem rede: npm e codex são substituídos por scripts que anotam as chamadas. O `codex` só responde
+# depois que o `npm` o "instala". A instalação real é coberta por codex_e2e_test.sh.
+mk; export STUB="${tmpdirs[-1]}"
+mkdir -p "$STUB/bin"
+cat > "$STUB/bin/npm" <<'SH'
+#!/bin/sh
+echo "npm $*" >> "$STUB/log"
+[ -f "$STUB/npm.fail" ] && exit 1
+touch "$STUB/codex.ok"
+SH
+cat > "$STUB/bin/codex" <<'SH'
+#!/bin/sh
+[ -f "$STUB/codex.ok" ] || exit 127
+SH
+chmod +x "$STUB/bin/"*
+PATH="$STUB/bin:$PATH"
 hook="$home/.claude/hooks/require-no-mistakes.sh"
 settings="$home/.claude/settings.json"
 
@@ -24,6 +40,11 @@ echo "meu agente" > "$home/.claude/agents/meu.md"
 
 HOME="$home" bash "$repo_dir/setup.sh" >/dev/null
 HOME="$home" bash "$repo_dir/setup.sh" >/dev/null
+
+# Codex CLI instalado uma vez só nas duas rodadas.
+[ "$(cat "$STUB/log")" = "npm install -g --no-audit --no-fund @openai/codex" ] || fail "Codex CLI não foi instalado exatamente uma vez"
+# O plugin vem da conta claude.ai: o setup não instala uma segunda cópia.
+! grep -q codex "$settings" || fail "setup mexeu em plugin do Codex no settings.json"
 
 cmp -s "$repo_dir/claude/CLAUDE.md" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md não foi instalado"
 [ "$(cat "$home/.claude/CLAUDE.md.bak")" = "pessoal" ] || fail "CLAUDE.md anterior não foi preservado"
@@ -120,5 +141,15 @@ mkdir -p "$home5/.claude"
 echo '{"hooks":{"PreToolUse":[{"matcher":"Bash"}]}}' > "$home5/.claude/settings.json"
 HOME="$home5" bash "$repo_dir/setup.sh" >/dev/null || fail "entrada sem .hooks quebrou o setup"
 [ "$(jq '.hooks.PreToolUse | length' "$home5/.claude/settings.json")" = 3 ] || fail "entrada sem .hooks não foi preservada"
+
+# Falha ao instalar o Codex só avisa: o setup termina bem e o resto fica instalado.
+mk; home6="${tmpdirs[-1]}"
+rm "$STUB/codex.ok"; touch "$STUB/npm.fail"
+out="$(HOME="$home6" bash "$repo_dir/setup.sh" 2>&1)" || fail "falha no Codex derrubou o setup: $out"
+case "$out" in *"aviso: não instalei o Codex CLI"*) ;; *) fail "sem aviso da falha do Codex CLI: $out" ;; esac
+[ "$(jq '.hooks.PreToolUse | length' "$home6/.claude/settings.json")" = 2 ] || fail "falha no Codex perdeu os hooks"
+
+# O CLAUDE.md global ensina o login do Codex na nuvem.
+grep -q "codex login --device-auth" "$home/.claude/CLAUDE.md" || fail "CLAUDE.md sem o login do Codex"
 
 echo "ok: setup.sh"

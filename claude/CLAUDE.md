@@ -24,6 +24,13 @@
   Open a card only if that reply never arrives or the environment itself demands one (such as a tool permission prompt), and say in text which card it is and what it approves.
 - Before using "dynamic workflows", "ultra code" or any feature that spawns a large swarm of subagents, explain the tradeoffs and get the user's explicit approval.
 
+## Codex
+
+The Codex CLI is preinstalled and the `codex` plugin comes from the user's claude.ai account. Use them when the user asks for Codex.
+- Run it from the shell: `codex review --uncommitted` or `--base <branch>`, and `codex exec "<task>"` (add `--sandbox workspace-write` to let it edit files). The plugin's `/codex:*` commands are for the user to type.
+- If `codex login status` fails, run `codex login --device-auth` in the background and send the user the link and one-time code, so they sign in with their ChatGPT account (once per session). Never ask for an API key or `auth.json`.
+- Never run `codex logout` (it can sign the user out elsewhere), and leave the plugin's review gate off unless the user asks.
+
 ## Model routing
 
 When you delegate, pick the subagent whose model fits the phase:

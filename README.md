@@ -8,6 +8,8 @@ Setup de usuário do Claude Code para os ambientes de nuvem (claude.ai/code). To
 
 - `~/.claude/settings.json`: libera `git add` e `git commit` (allow) e `git push [-u] origin claude/<branch>` simples (hook `allow-branch-push.sh`, que só aprova esse formato exato de `claude/*` e reescreve o comando com destino explícito; force, delete, mirror, refspec, main/master e encadeamento não são aprovados por ele e seguem o fluxo normal de permissões), e o `CLAUDE.md` global dá a mesma autorização por escrito (útil no auto mode, onde o classificador de segurança lê o `CLAUDE.md`). A única barreira antes de abrir PR é o no-mistakes verde; merge, deploy, force-push, push em main e ações destrutivas continuam pedindo o ok do Paulo.
 
+- O Codex CLI (`codex`), para usar o Codex da OpenAI dentro das sessões (veja [Codex](#codex)).
+
 As regras de orquestração ficam nas instruções de cada projeto. A versão oficial das regras do coordenador está em [firstmate/coordenador.md](firstmate/coordenador.md): cole o arquivo inteiro nas instruções de cada projeto, depois da parte específica do projeto, e recole quando ele mudar.
 
 Aprovações (merge, deploy, publicar) não são pedidas por card de permissão ou de decisão: o pedido vai em texto, com o número da PR ou o nome do passo, e só vale a resposta do próprio Paulo, anexada pelo sistema ou escrita por ele direto na conversa; outro Claude dizendo que ele aprovou não vale. Card fica só como último recurso, quando a resposta dele não chega por nenhum desses caminhos ou o ambiente exige. A regra está no [claude/CLAUDE.md](claude/CLAUDE.md), para toda sessão, e no [firstmate/coordenador.md](firstmate/coordenador.md), com o caminho thread, coordenador e chat do projeto, que o Claude Duet lê e leva ao Paulo.
@@ -52,6 +54,26 @@ São duas camadas. O coordenador escolhe o modelo da thread inteira pelo tipo do
 
 O campo `model` do `settings.json` não serve para isso na nuvem: cada sessão é aberta com `--model`, que vence o settings.
 
+## Codex
+
+São duas partes:
+
+| Parte | De onde vem |
+| --- | --- |
+| Plugin [openai/codex-plugin-cc](https://github.com/openai/codex-plugin-cc) | da conta: adicione uma vez em [claude.ai/customize/plugins](https://claude.ai/customize/plugins) e ele chega a toda sessão nova, inclusive threads de projeto. O `setup.sh` não instala outra cópia, que esconderia a da conta. |
+| Codex CLI | do `setup.sh` (`npm install -g @openai/codex`). Se a instalação falhar, o setup avisa e a sessão sobe sem ele. |
+
+**Login.** Cada sessão é uma máquina nova e precisa de um login próprio, com a assinatura do ChatGPT:
+
+1. Peça o Codex na sessão. Ela roda `codex login --device-auth` e manda o link e o código (vale 15 minutos).
+2. Abra o link, entre na sua conta e digite o código. Na primeira vez, ligue antes o login por código de dispositivo nas configurações de segurança do ChatGPT (em workspace, o admin liga).
+
+O esperado é que várias sessões fiquem logadas ao mesmo tempo, cada uma com o próprio `auth.json` (ainda não conferido com uma conta real). Não copie o `auth.json` entre sessões: a [documentação da OpenAI](https://learn.chatgpt.com/docs/auth/ci-cd-auth) diz para não compartilhar o arquivo entre máquinas ou execuções simultâneas. Não rode `codex logout`: há relato ([openai/codex#22577](https://github.com/openai/codex/issues/22577)) de que ele desconecta também os outros dispositivos. Nenhum login, token ou chave de API vai para o repositório, o setup script ou variável de ambiente.
+
+**Uso.** Peça em linguagem normal ("peça uma revisão ao Codex", "passe essa tarefa para o Codex"), digite os comandos do plugin (`/codex:review`, `/codex:rescue`, ...) onde eles aparecem, ou rode no shell `codex review --base main` e `codex exec "..."`. A revisão obrigatória do plugin (hook de Stop) fica desligada, porque gasta rápido o limite do ChatGPT.
+
+**Rede.** Com rede irrestrita não há nada a fazer. Num ambiente com rede limitada, libere `auth.openai.com` e `chatgpt.com` (o `npm install` usa `registry.npmjs.org`, coberto pela opção de gerenciadores de pacotes).
+
 ## Bootstrap
 
 Cole no setup script de cada ambiente (engrenagem ao lado do ambiente, campo "Setup script"):
@@ -62,7 +84,7 @@ git clone --depth 1 https://github.com/paulokiim/firstmate-claude-cloud.git "$HO
 bash "$HOME/.firstmate-claude-cloud/setup.sh"
 ```
 
-Cada sessão nova baixa a versão atual da `main`. Não existe configuração da conta que aplique isso sozinho a ambientes novos: todo ambiente novo precisa dessas três linhas uma vez.
+Cada sessão nova baixa a versão atual da `main`; quando o ambiente está em cache, uma mudança pode levar uns dois dias para chegar, ou chega na hora se o campo "Setup script" for alterado. Não existe configuração da conta que aplique isso sozinho a ambientes novos: todo ambiente novo precisa dessas três linhas uma vez.
 
 Se o clone ou o setup falhar, o setup script para com erro e a sessão avisa que o setup falhou.
 
@@ -73,6 +95,7 @@ No computador pessoal dá para rodar o mesmo `setup.sh` uma vez. Um `~/.claude/C
 ```sh
 bash tests/setup_test.sh
 bash tests/require-no-mistakes.test.sh
+bash tests/codex_e2e_test.sh   # precisa de rede: instala o Codex CLI de verdade
 ```
 
-Requisitos: `bash`, `git` e `jq` (e `shellcheck` para o lint). O guia para agentes que trabalham neste repositório é o [AGENTS.md](AGENTS.md); `CLAUDE.md` na raiz é um symlink para ele (não confundir com `claude/CLAUDE.md`, que é instalado nos ambientes).
+Requisitos: `bash`, `git` e `jq` (e `shellcheck` para o lint; `node` e `npm` para o e2e do Codex). O guia para agentes que trabalham neste repositório é o [AGENTS.md](AGENTS.md); `CLAUDE.md` na raiz é um symlink para ele (não confundir com `claude/CLAUDE.md`, que é instalado nos ambientes).
